@@ -1,6 +1,6 @@
 # Arrow Escape – Privacy Policy
 
-Last updated: 25 Nov 2026
+Last updated: 8 December 2026
 
 The Arrow Escape game itself does not collect personal information. It shows ads from Google AdMob, and Google may collect some device information to deliver them, as described below.
 
@@ -65,6 +65,6 @@ I may update this policy. The current version is always available at the same ad
 
 ## Contact
 
-For any questions about this policy, email vishwajitrikame@gmail.com.
+For any questions about this policy, email vihagamesstore@gmail.com.
 
 Developer: Vishwajit, Maharashtra, India

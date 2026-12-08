@@ -63,7 +63,7 @@ To refresh the graphics after a design change: put new 1080x2400 emulator screen
 - **App or game:** Game. **Category:** Puzzle. **Tags:** puzzle, logic, brain games, relaxing.
 - **Free / paid:** Free. **In-app purchases:** Yes (one-time "Remove ads").
 - **Contains ads:** Yes.
-- **Contact email:** your own (it is shown publicly on the store page).
+- **Contact email:** `vihagamesstore@gmail.com` (shown publicly on the store page).
 - **Privacy policy URL:** `https://github.com/vishwajitr/arrow_puzzle/blob/main/PRIVACY.md` (the `PRIVACY.md` in this public repo, same as the Ludo app). Edits go live as soon as they are pushed to `main`.
 - **Target audience:** 13 and over only. Do not include under-13 age groups: that would put the app under Google's Families policy, which the current ad setup does not follow.
 - **Content rating (IARC questionnaire):** answer No to violence, blood, sexual content, profanity, drugs, gambling, user-generated content, sharing location and digital purchases. Expected: Everyone / PEGI 3.
