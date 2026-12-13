@@ -24,6 +24,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.arrowescape.game.data.AdBanner
 import com.arrowescape.game.data.Ads
+import com.arrowescape.game.data.AdPacer
+import com.arrowescape.game.data.today
 import com.arrowescape.game.data.Billing
 import com.arrowescape.game.data.Progress
 import com.arrowescape.game.data.Settings
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
         val prefs = (application as App).prefs
         billing = Billing(this, prefs, lifecycleScope).also { it.start() }
         lifecycleScope.launch { prefs.settings.collect { ads.removed.value = it.adsRemoved } }
+        lifecycleScope.launch { prefs.progress.collect { ads.veteran = it.unlocked > AdPacer.FIRST_LEVEL } }
         setContent {
             val settings by prefs.settings.collectAsStateWithLifecycle(Settings())
             val progress by prefs.progress.collectAsStateWithLifecycle(Progress())
@@ -63,6 +66,7 @@ class MainActivity : ComponentActivity() {
             val privacyRequired by ads.privacyOptionsRequired.collectAsStateWithLifecycle()
             val removeAdsPrice by billing.price.collectAsStateWithLifecycle()
             val purchasePending by billing.pending.collectAsStateWithLifecycle()
+            val rewardedReady by ads.rewardedReady.collectAsStateWithLifecycle()
             ArrowTheme(dark, settings.style) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val nav = rememberNavController()
@@ -74,6 +78,9 @@ class MainActivity : ComponentActivity() {
                                     onPlay = { nav.navigate("game/${progress.unlocked.coerceAtMost(Levels.TOTAL)}") },
                                     onLevels = { nav.navigate("levels") },
                                     onSettings = { nav.navigate("settings") },
+                                    onDaily = { nav.navigate("game/${Levels.daily(today())}") },
+                                    giftReady = rewardedReady,
+                                    onGift = { ads.showRewarded { scope.launch { prefs.claimGift(today()) } } },
                                 )
                                 AdBanner(ads, Modifier.align(Alignment.BottomCenter), collapsible = true)
                             }
@@ -85,7 +92,7 @@ class MainActivity : ComponentActivity() {
                             val vm: GameViewModel = viewModel()
                             val n = entry.arguments!!.getInt("n")
                             LaunchedEffect(n) { vm.load(n) }
-                            GameScreen(vm, ads, settings, onHome = { nav.popBackStack("home", inclusive = false) })
+                            GameScreen(vm, ads, settings, onHome = { nav.popBackStack("home", inclusive = false) }, removeAdsPrice = removeAdsPrice, onRemoveAds = billing::buy)
                         }
                         composable("settings") {
                             SettingsScreen(

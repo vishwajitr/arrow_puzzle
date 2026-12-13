@@ -8,3 +8,8 @@
 
 # review-ktx references a compile-time-only annotation from play-services-basement
 -dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
+
+# OkHttp (pulled in by an ad network SDK) probes optional TLS providers the app does not ship
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**

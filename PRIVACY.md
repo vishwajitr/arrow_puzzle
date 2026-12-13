@@ -1,6 +1,6 @@
 # Arrow Escape – Privacy Policy
 
-Last updated: 8 December 2026
+Last updated: 13 December 2026
 
 The Arrow Escape game itself does not collect personal information. It shows ads from Google AdMob, and Google may collect some device information to deliver them, as described below.
 
@@ -22,7 +22,7 @@ The Developer cannot see or access this data. If Android backup is turned on for
 
 ## Advertising
 
-The App shows ads from Google AdMob: a banner below the puzzle, a full-screen ad between some levels, an optional video you can choose to watch for a hint, and occasionally a full-screen ad when you return to the App. To show ads, the Google Mobile Ads SDK may collect and share with Google:
+The App shows ads through Google AdMob: a banner below the puzzle, a small ad card on some "Level cleared" screens, a full-screen ad between some levels (sometimes offered as an optional video for a free hint, which you can decline), optional videos you can choose to watch for hints or an extra heart, and occasionally a full-screen ad when you return to the App. To show ads, the Google Mobile Ads SDK may collect and share with Google:
 
 * Device identifiers, such as the advertising ID
 * Approximate location, derived from your IP address
@@ -32,6 +32,8 @@ The App shows ads from Google AdMob: a banner below the puzzle, a full-screen ad
 In the EEA, the UK and other regions where it is required, the App asks for your consent through Google's consent form before ads are personalised. You can change your choice at any time in Settings → Ad privacy settings. You can also reset or delete your advertising ID in your device settings.
 
 Google's use of this data is described in the [Google Privacy Policy](https://policies.google.com/privacy) and [How Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites).
+
+AdMob may fill some ads from these advertising partners ("mediation"), whose SDKs are included in the App and may collect the same kinds of data for ad delivery, measurement and fraud prevention: [AppLovin](https://www.applovin.com/privacy/), [Meta Audience Network](https://www.facebook.com/privacy/policy/), [Unity Ads](https://unity.com/legal/game-player-and-app-user-privacy-policy) and [Liftoff (Vungle)](https://liftoff.io/privacy-policy/). Your consent choice applies to them as well.
 
 ## Analytics
 
@@ -53,7 +55,7 @@ The App offers an optional one-time purchase to remove ads. Payment is handled e
 
 The App uses internet access, network state and the advertising ID permission to load ads, and Google Play's billing permission for the optional purchase. It requests no other sensitive permissions. Vibration is used only for haptic feedback during play.
 
-Apart from Google (AdMob, Firebase Analytics and Google Play billing), the App shares no data with any third party, and it does not sell data.
+Apart from Google (AdMob, Firebase Analytics and Google Play billing) and the advertising partners listed under Advertising, the App shares no data with any third party, and it does not sell data.
 
 ## Children
 

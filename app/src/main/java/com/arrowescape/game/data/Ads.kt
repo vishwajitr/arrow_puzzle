@@ -17,6 +17,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arrowescape.game.BuildConfig
 import com.google.ads.mediation.admob.AdMobAdapter
 import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdOptions
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -77,9 +82,11 @@ class Ads(private val activity: Activity) {
         if (!consent.canRequestAds() || initialising) return
         initialising = true
         MobileAds.setRequestConfiguration(RequestConfiguration.Builder().setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG).build())
+        // Google's test app id carries dummy mediation configs whose adapters time out (~30 s); debug skips them.
+        if (BuildConfig.DEBUG) MobileAds.disableMediationAdapterInitialization(activity)
         thread { // the SDK asks to be initialised off the main thread
             MobileAds.initialize(activity) {
-                activity.runOnUiThread { _ready.value = true; loadInterstitial(); loadRewarded(); loadAppOpen() }
+                activity.runOnUiThread { _ready.value = true; loadInterstitial(); loadRewarded(); loadAppOpen(); loadRewardedInterstitial(); loadNative() }
             }
         }
     }
@@ -92,7 +99,10 @@ class Ads(private val activity: Activity) {
     // --- Interstitial: between levels -------------------------------------------------------------------------------
 
     private var interstitial: InterstitialAd? = null
-    private var lastFullScreen = 0L
+    private val pacer = AdPacer()
+
+    /** Set from progress: past the ad-free start, so app-open ads may show. */
+    var veteran = false
 
     private fun loadInterstitial() = InterstitialAd.load(activity, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(),
         object : InterstitialAdLoadCallback() {
@@ -100,16 +110,78 @@ class Ads(private val activity: Activity) {
             override fun onAdFailedToLoad(e: LoadAdError) { interstitial = null }
         })
 
-    /** Shows an interstitial after every [EVERY_N_LEVELS]th clear (with a cooldown), then runs [then]. */
-    fun maybeShowInterstitial(clearedLevel: Int, then: () -> Unit) {
-        val ad = interstitial
+    /** True if tapping Next now would show an ad (for the "No ads" nudge, and to keep the native card off that dialog). */
+    fun interstitialDue(clearedLevel: Int, stars: Int) =
+        !removed.value && (interstitial != null || rewardedInterstitial != null) &&
+            pacer.interstitialDue(clearedLevel, stars, System.currentTimeMillis())
+
+    /**
+     * On Next: when [AdPacer] says an ad is due, every second due slot offers a rewarded interstitial (via [intro], which
+     * the screen shows as an opt-out countdown; watching gives [onBonus]); the others show a plain interstitial. Then [then].
+     */
+    fun maybeShowInterstitial(clearedLevel: Int, stars: Int, onBonus: () -> Unit, then: () -> Unit) {
         val now = System.currentTimeMillis()
-        if (removed.value || ad == null || clearedLevel < FIRST_LEVEL || clearedLevel % EVERY_N_LEVELS != 0 || now - lastFullScreen < COOLDOWN_MS) return then()
+        if (!pacer.onNext(clearedLevel, stars, now) || removed.value) return then()
+        val bonus = rewardedInterstitial
+        if (++dueSlots % 2 == 0 && bonus != null) {
+            pacer.onFullScreen(now) // the slot is used whether or not they accept, so "No thanks" isn't followed by an ad
+            _intro.value = RewardedIntro(
+                accept = {
+                    _intro.value = null
+                    rewardedInterstitial = null
+                    fullScreen = true
+                    bonus.fullScreenContentCallback = callback(::loadRewardedInterstitial, then)
+                    bonus.show(activity) { onBonus() }
+                },
+                decline = { _intro.value = null; then() }, // the ad stays loaded for the next slot
+            )
+            return
+        }
+        val ad = interstitial ?: return then()
         interstitial = null
-        lastFullScreen = now
+        pacer.onFullScreen(now)
         fullScreen = true
         ad.fullScreenContentCallback = callback(::loadInterstitial, then)
         ad.show(activity)
+    }
+
+    // --- Rewarded interstitial: between levels, opt-out intro first (AdMob policy) ------------------------------------
+
+    /** The opt-out offer the game screen must show before a rewarded interstitial. */
+    class RewardedIntro(val accept: () -> Unit, val decline: () -> Unit)
+
+    private var rewardedInterstitial: RewardedInterstitialAd? = null
+    private var dueSlots = 0
+    private val _intro = MutableStateFlow<RewardedIntro?>(null)
+    val intro: StateFlow<RewardedIntro?> = _intro
+
+    private fun loadRewardedInterstitial() {
+        if (BuildConfig.ADMOB_REWARDED_INTERSTITIAL_ID.isEmpty()) return // no real unit id in this release yet
+        RewardedInterstitialAd.load(activity, BuildConfig.ADMOB_REWARDED_INTERSTITIAL_ID, AdRequest.Builder().build(),
+            object : RewardedInterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: RewardedInterstitialAd) { rewardedInterstitial = ad }
+                override fun onAdFailedToLoad(e: LoadAdError) { rewardedInterstitial = null }
+            })
+    }
+
+    // --- Native: a card in the win dialog -------------------------------------------------------------------------
+
+    private val _native = MutableStateFlow<NativeAd?>(null)
+    /** A loaded native ad for the win dialog, or null. Call [onNativeShown] when the dialog that showed it closes. */
+    val native: StateFlow<NativeAd?> = _native
+
+    private fun loadNative() {
+        if (BuildConfig.ADMOB_NATIVE_ID.isEmpty()) return
+        AdLoader.Builder(activity, BuildConfig.ADMOB_NATIVE_ID)
+            .forNativeAd { ad -> if (activity.isDestroyed) ad.destroy() else _native.value = ad }
+            .withNativeAdOptions(NativeAdOptions.Builder().setAdChoicesPlacement(NativeAdOptions.ADCHOICES_TOP_RIGHT).build())
+            .build().loadAd(AdRequest.Builder().build())
+    }
+
+    /** [ad]'s card left the screen: free it and, if it was the current one, load a fresh ad for the next win. */
+    fun onNativeShown(ad: NativeAd) {
+        if (_native.value === ad) { _native.value = null; loadNative() }
+        ad.destroy()
     }
 
     // --- Rewarded: watch an ad for one hint token -------------------------------------------------------------------
@@ -129,7 +201,7 @@ class Ads(private val activity: Activity) {
         _rewardedReady.value = false
         fullScreen = true
         ad.fullScreenContentCallback = callback(::loadRewarded)
-        ad.show(activity) { onReward() }
+        ad.show(activity) { pacer.onRewarded(System.currentTimeMillis()); onReward() }
     }
 
     // --- App open: when the user comes back to the app --------------------------------------------------------------
@@ -149,18 +221,15 @@ class Ads(private val activity: Activity) {
         val ad = appOpen ?: return
         val now = System.currentTimeMillis()
         if (now - appOpenLoadedAt > APP_OPEN_TTL_MS) { appOpen = null; loadAppOpen(); return } // Google: stale after 4h
-        if (now - lastFullScreen < COOLDOWN_MS) return
+        if (!pacer.appOpenDue(veteran, now)) return
         appOpen = null
-        lastFullScreen = now
+        pacer.onAppOpen(now)
         fullScreen = true
         ad.fullScreenContentCallback = callback(::loadAppOpen)
         ad.show(activity)
     }
 
     private companion object {
-        const val FIRST_LEVEL = 20 // ad-free start (tutorial + 10 levels): first impressions drive D1 retention
-        const val EVERY_N_LEVELS = 3
-        const val COOLDOWN_MS = 60_000L // ponytail: one fixed cap shared by interstitial + app-open; tune from AdMob stats
         const val APP_OPEN_TTL_MS = 4 * 3_600_000L
     }
 }

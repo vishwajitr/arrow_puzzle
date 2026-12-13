@@ -1,5 +1,9 @@
 package com.arrowescape.game.ui
 
+import com.arrowescape.game.data.GIFT_TOKENS
+
+import com.arrowescape.game.data.today
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +53,7 @@ import com.arrowescape.game.data.ThemeMode
 import com.arrowescape.game.game.Levels
 
 @Composable
-fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onSettings: () -> Unit, onDaily: () -> Unit = {}, giftReady: Boolean = false, onGift: () -> Unit = {}) {
     val look = LocalLook.current
     val level = progress.unlocked.coerceAtMost(Levels.TOTAL)
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -73,9 +77,23 @@ fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onS
             else Text("Play   Level $level", fontSize = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.sp)
         }
         Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
+        val dailyDone = progress.dailyDone == today()
+        val streak = if (progress.dailyDone >= today() - 1) progress.dailyStreak else 0
+        SecondaryButton(onDaily, wide) {
+            Text(buildString {
+                append(if (dailyDone) "Daily challenge  ✓" else "Daily challenge")
+                if (streak > 1) append("  ·  $streak days")
+            }, fontSize = label, letterSpacing = spacing)
+        }
+        Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
         SecondaryButton(onLevels, wide) { Text("Levels", fontSize = label, letterSpacing = spacing) }
         Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
         SecondaryButton(onSettings, wide) { Text("Settings", fontSize = label, letterSpacing = spacing) }
+        // Once a day: an optional ad for a few hints. Also a reason to open the app daily.
+        if (giftReady && progress.giftDay < today()) {
+            Spacer(Modifier.height(12.dp))
+            TextButton(onGift) { Text("Free gift: watch an ad for $GIFT_TOKENS hints", fontSize = label) }
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +31,9 @@ data class Settings(
 data class Progress(
     val stars: Map<Int, Int> = emptyMap(), // level -> best stars
     val hintTokens: Int = START_TOKENS,
+    val giftDay: Long = -1, // epoch day the daily ad gift was last claimed
+    val dailyDone: Long = -1, // epoch day the daily challenge was last cleared
+    val dailyStreak: Int = 0,
 ) {
     /**
      * Playful "Puzzle IQ" for the share card, not a real IQ: grows with levels cleared (log, so it slows down) and with
@@ -45,6 +49,11 @@ data class Progress(
 
 private val Context.store by preferencesDataStore("arrow_escape")
 
+const val GIFT_TOKENS = 3
+
+/** Local calendar day number (days since 1970 in the phone's time zone), so dailies reset at local midnight. */
+fun today(now: Long = System.currentTimeMillis()): Long = (now + java.util.TimeZone.getDefault().getOffset(now)) / 86_400_000L
+
 class Prefs(context: Context) {
     private val store = context.store
     private val sound = booleanPreferencesKey("sound")
@@ -52,6 +61,9 @@ class Prefs(context: Context) {
     private val theme = stringPreferencesKey("theme")
     private val style = stringPreferencesKey("style")
     private val tokens = intPreferencesKey("hint_tokens")
+    private val giftDay = longPreferencesKey("gift_day")
+    private val dailyDone = longPreferencesKey("daily_done")
+    private val dailyStreak = intPreferencesKey("daily_streak")
     private val adsRemoved = booleanPreferencesKey("ads_removed")
     private val reviewAsked = booleanPreferencesKey("review_asked")
     private fun starsKey(level: Int) = intPreferencesKey("stars_$level")
@@ -69,6 +81,9 @@ class Prefs(context: Context) {
         Progress(
             stars = p.asMap().mapNotNull { (k, v) -> k.name.removePrefix("stars_").toIntOrNull()?.let { it to v as Int } }.toMap(),
             hintTokens = p[tokens] ?: Progress.START_TOKENS,
+            giftDay = p[giftDay] ?: -1,
+            dailyDone = p[dailyDone] ?: -1,
+            dailyStreak = p[dailyStreak] ?: 0,
         )
     }
 
@@ -95,7 +110,29 @@ class Prefs(context: Context) {
     }
 
     /** Reward for watching a rewarded ad. */
-    suspend fun addToken() = store.edit { it[tokens] = (it[tokens] ?: Progress.START_TOKENS) + 1 }
+    suspend fun addToken(n: Int = 1) = store.edit { it[tokens] = (it[tokens] ?: Progress.START_TOKENS) + n }
+
+    /** Daily ad gift: [GIFT_TOKENS] hints, once per [today] (epoch day). */
+    suspend fun claimGift(today: Long) = store.edit {
+        if ((it[giftDay] ?: -1) >= today) return@edit
+        it[giftDay] = today
+        it[tokens] = (it[tokens] ?: Progress.START_TOKENS) + GIFT_TOKENS
+    }
+
+    /** First daily-challenge clear of [today]: extends the streak and returns the hints earned (0 if already done). */
+    suspend fun recordDaily(today: Long): Int {
+        var reward = 0
+        store.edit {
+            val last = it[dailyDone] ?: -1
+            if (last >= today) return@edit
+            val streak = if (last == today - 1) (it[dailyStreak] ?: 0) + 1 else 1
+            reward = if (streak % 7 == 0) 3 else 2
+            it[dailyDone] = today
+            it[dailyStreak] = streak
+            it[tokens] = (it[tokens] ?: Progress.START_TOKENS) + reward
+        }
+        return reward
+    }
 
     /** Returns false (and spends nothing) when there are fewer than [n] tokens. */
     suspend fun spendToken(n: Int = 1): Boolean {

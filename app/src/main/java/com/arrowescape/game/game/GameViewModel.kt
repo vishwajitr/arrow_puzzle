@@ -29,6 +29,8 @@ data class GameUi(
     val tokens: Int = 0,
     val paused: Boolean = false,
     val iq: Int = 80,
+    /** Hints earned by today's first daily-challenge clear, shown in the win dialog. */
+    val dailyReward: Int = 0,
     val cleared: Int = 0,
 )
 
@@ -96,7 +98,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (g.won) {
                     sfx.play(Sound.WIN)
                     log(FirebaseAnalytics.Event.LEVEL_END, FirebaseAnalytics.Param.SUCCESS to "true", "stars" to g.stars.toLong(), "mistakes" to g.mistakes.toLong())
-                    viewModelScope.launch { prefs.recordWin(_ui.value.levelNumber, g.stars) }
+                    val n = _ui.value.levelNumber
+                    viewModelScope.launch {
+                        if (Levels.isDaily(n)) {
+                            val reward = prefs.recordDaily((n - Levels.DAILY_BASE).toLong())
+                            _ui.update { it.copy(dailyReward = reward) }
+                            if (reward > 0) log("daily_complete", "reward" to reward.toLong())
+                        } else prefs.recordWin(n, g.stars)
+                    }
                 }
             }
             is TapResult.Blocked -> {
@@ -126,6 +135,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             if (_ui.value.hint == null && !g.won && prefs.spendToken()) { _ui.update { it.copy(hint = g.hint()) }; log("hint_used", "source" to "ad") }
         }
     }
+
+    /** Reward for an optional rewarded ad (e.g. doubling a 3-star win): [n] hint tokens. */
+    fun rewardTokens(n: Int) = viewModelScope.launch { prefs.addToken(n); log("reward_hints", "count" to n.toLong()) }
 
     /** Spends a token to continue after running out of hearts. */
     fun revive() {

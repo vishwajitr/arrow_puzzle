@@ -6,9 +6,18 @@ object Levels {
     const val TUTORIAL_LEVELS = 10
     const val TOTAL = 500 // ponytail: generator is unbounded; raise this to ship more levels
 
+    /** Daily challenges are numbered [DAILY_BASE] + local day, so each day has its own seed. Never stored as stars. */
+    const val DAILY_BASE = 1_000_000
+    private const val DAILY_DIFFICULTY = 150 // a fixed, mid-game difficulty for everyone
+    fun daily(day: Long) = DAILY_BASE + day.toInt()
+    fun isDaily(n: Int) = n >= DAILY_BASE
+
     /** Tutorial levels come from assets/levels/N.json (read via [readAsset]); the rest are generated from the seed. */
-    fun load(n: Int, readAsset: (String) -> String): Level =
-        if (n <= TUTORIAL_LEVELS) parse(readAsset("levels/$n.json")) else Generator.generate(n)
+    fun load(n: Int, readAsset: (String) -> String): Level = when {
+        isDaily(n) -> Generator.generate(n, Difficulty.forLevel(DAILY_DIFFICULTY))
+        n <= TUTORIAL_LEVELS -> parse(readAsset("levels/$n.json"))
+        else -> Generator.generate(n)
+    }
 
     /** Format: {"rows":R,"cols":C,"arrows":[{"dir":"UP","cells":[[r,c],...head first]}]} */
     fun parse(json: String): Level {

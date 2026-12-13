@@ -17,6 +17,11 @@ billing = "9.1.0"
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
 playReview = "2.0.2"
+medApplovin = "13.7.1.0"
+medMeta = "6.22.1.0"
+medUnity = "4.22.0.0"
+unityAds = "4.22.0" # the Unity adapter needs the matching SDK added explicitly
+medLiftoff = "7.8.1.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -40,6 +45,11 @@ billing = { module = "com.android.billingclient:billing", version.ref = "billing
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 play-review = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
+mediation-applovin = { module = "com.google.ads.mediation:applovin", version.ref = "medApplovin" }
+mediation-meta = { module = "com.google.ads.mediation:facebook", version.ref = "medMeta" }
+mediation-unity = { module = "com.google.ads.mediation:unity", version.ref = "medUnity" }
+unity-ads = { module = "com.unity3d.ads:unity-ads", version.ref = "unityAds" }
+mediation-liftoff = { module = "com.google.ads.mediation:vungle", version.ref = "medLiftoff" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

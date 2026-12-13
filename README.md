@@ -62,9 +62,15 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 | Unit | Where |
 |---|---|
 | Banner | Under the board on the puzzle screen (standard). On Home it is **collapsible** (opens larger, the player collapses it); AdMob forbids collapsible banners during gameplay |
-| Interstitial | On **Next** after every 3rd cleared level from level 20 (ad-free start), at most once per 60 s |
-| Rewarded | "Watch an ad for a hint" when out of hints (shows the hint at once; after 20 s without a correct move it pulses as "Stuck?"); "Watch ad: +1 heart" in the out-of-hearts dialog; "Skip this level" (ad, or 2 hints) |
-| App open | When returning to the app (warm start), never on cold launch or right after another ad |
+| Interstitial | On **Next**, paced by `data/AdPacer.kt`: from level 20 (ad-free start), at least 3 levels and 90 s since the last full-screen ad, never on the first level of a session, postponed after a 1-star win; a rewarded video resets the count. When one is due the win dialog says "Short ad next · Remove ads {price}". No interstitial after the daily challenge or a skip |
+| Rewarded interstitial | Every 2nd due interstitial slot instead offers "Free hint! A short ad starts in 5…" with **No thanks** (AdMob's required opt-out); watching gives 1 hint. Off in a release until `ARROW_ADMOB_REWARDED_INTERSTITIAL_ID` is set |
+| Native | A small card (with an "Ad" badge) in the win dialog, except on IQ milestones and when a full-screen ad follows (`ui/NativeAdCard.kt`). Off in a release until `ARROW_ADMOB_NATIVE_ID` is set |
+| Rewarded | "Watch an ad for a hint" when out of hints (shows the hint at once; after 20 s without a correct move it pulses as "Stuck?"); "Watch ad: +1 heart" in the out-of-hearts dialog (also when the player has hints); "Skip this level" (ad, or 2 hints); "Perfect! Watch an ad for +2 hints" after a 3-star win; Home's "Free gift: watch an ad for 3 hints" once a day |
+| App open | When returning to the app (warm start), only for players past level 20, at most once per 4 h, never on cold launch or within 90 s of another ad |
+
+**Mediation:** the AppLovin, Meta Audience Network, Unity Ads (plus its SDK, which the adapter no longer pulls in) and Liftoff (Vungle) adapters are included. They do nothing until those networks are added to a mediation group in the AdMob console. Debug builds skip adapter start-up, because Google's test app id carries dummy mediation configs that take about 30 s to time out.
+
+**Daily challenge:** one generated level per local day (level number `Levels.DAILY_BASE + day`, mid-game difficulty), from Home. It is stored apart from the stars, so it never changes the level progress. The first clear each day gives 2 hints, or 3 on every 7th day of a streak. No skip, IQ banner, review prompt or interstitial there.
 
 **Skip level** (from level 11): offered after 60 s without a correct move, or in the out-of-hearts dialog. Pay with a rewarded ad or 2 hint tokens (a hint costs 1, so the hint stays the cheaper way through). A skipped level counts as cleared with 0 stars and can be replayed for stars. No interstitial follows a skip.
 

@@ -62,6 +62,8 @@ import com.arrowescape.game.data.iqTitle
 import com.arrowescape.game.data.shareIq
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.arrowescape.game.data.AdBanner
+import com.google.android.gms.ads.nativead.NativeAd
+import androidx.compose.runtime.mutableIntStateOf
 import com.arrowescape.game.data.Ads
 import com.arrowescape.game.data.Settings
 import com.arrowescape.game.game.BoardEvent
@@ -73,11 +75,15 @@ import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 @Composable
-fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Unit) {
+fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Unit, removeAdsPrice: String? = null, onRemoveAds: () -> Unit = {}) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val rewardedReady by ads.rewardedReady.collectAsStateWithLifecycle()
+    val nativeAd by ads.native.collectAsStateWithLifecycle()
+    val adsRemoved by ads.removed.collectAsStateWithLifecycle()
+    val intro by ads.intro.collectAsStateWithLifecycle()
     val watchForHint = { ads.showRewarded(vm::rewardHint) }
     val haptics = LocalHapticFeedback.current
+    val daily = Levels.isDaily(ui.levelNumber) // a treat: no skip, IQ banner, review prompt or interstitial
     val look = LocalLook.current
 
     LaunchedEffect(settings.haptics) {
@@ -92,7 +98,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
     val activity = LocalActivity.current
     val app = LocalContext.current.applicationContext as App
     LaunchedEffect(ui.status) {
-        if (ui.status == Status.WON && ui.levelNumber >= REVIEW_LEVEL && !isMilestone(ui.levelNumber) && activity != null) {
+        if (ui.status == Status.WON && !daily && ui.levelNumber >= REVIEW_LEVEL && !isMilestone(ui.levelNumber) && activity != null) {
             delay(1500) // let the stars and confetti play first
             askForReviewOnce(activity, app.prefs)
         }
@@ -124,8 +130,9 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 RoundIcon("Ⅱ", "Pause") { vm.setPaused(true) }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (look.playful) Text("Level ${ui.levelNumber}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    else Text("LEVEL ${ui.levelNumber}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, letterSpacing = 3.sp)
+                    val title = if (daily) "Daily" else "Level ${ui.levelNumber}"
+                    if (look.playful) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    else Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, letterSpacing = 3.sp)
                     Row(Modifier.semantics { contentDescription = "${ui.hearts} hearts" }) {
                         // Playful: the colour emoji heart. Classic: U+FE0E forces the plain text glyph.
                         val heart = if (look.playful) "\u2665" else "\u2665\uFE0E"
@@ -154,6 +161,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
     }
 
     when {
+        intro != null -> RewardedIntroDialog(intro!!)
         skipAsk && canSkip -> AlertDialog(
             onDismissRequest = { skipAsk = false },
             title = { Text("Skip this level?") },
@@ -171,7 +179,21 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
         )
         ui.status == Status.WON -> WinDialog(
             stars = ui.stars,
-            iq = ui.iq.takeIf { isMilestone(ui.levelNumber) },
+            iq = ui.iq.takeIf { !daily && isMilestone(ui.levelNumber) },
+            // Native card: not with the IQ banner (its space) or when a full-screen ad follows (one ad per break).
+            nativeAd = nativeAd?.takeIf { !adsRemoved && (daily || !isMilestone(ui.levelNumber)) && !ads.interstitialDue(ui.levelNumber, ui.stars) },
+            onNativeGone = ads::onNativeShown,
+            note = when {
+                !daily -> null
+                ui.dailyReward > 0 -> "Daily done! +${ui.dailyReward} hints"
+                else -> "Already done today. New puzzle tomorrow."
+            },
+            onHome = onHome,
+            // An ad is about to show: offer the way out right here, where it's relevant. Hidden for buyers (no ad due).
+            removeAdsPrice = removeAdsPrice?.takeIf { !daily && ads.interstitialDue(ui.levelNumber, ui.stars) },
+            onRemoveAds = onRemoveAds,
+            // A perfect win is the happiest moment: offer a bigger reward for an optional ad.
+            onDoubleReward = if (ui.stars == 3 && rewardedReady) ({ ads.showRewarded { vm.rewardTokens(BONUS_TOKENS) } }) else null,
             onShare = { target ->
                 activity?.let { shareIq(it, ui.iq, ui.cleared, target) }
                 app.analytics.logEvent(FirebaseAnalytics.Event.SHARE, bundleOf(FirebaseAnalytics.Param.METHOD to target.name.lowercase(), FirebaseAnalytics.Param.CONTENT_TYPE to "puzzle_iq"))
@@ -181,20 +203,21 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 // Capture the level now: reading ui.levelNumber inside the callback after the ad closes picks up any
                 // advance a second Next tap already made, which skipped a level.
                 val n = ui.levelNumber
-                ads.maybeShowInterstitial(n) { vm.load(n + 1) }
+                ads.maybeShowInterstitial(n, ui.stars, onBonus = { vm.rewardTokens(1) }) { vm.load(n + 1) }
             },
             onReplay = vm::restart,
         )
         ui.status == Status.FAILED -> AlertDialog(
             onDismissRequest = {},
             title = { Text("Out of hearts") },
-            text = { Text(if (ui.tokens > 0) "Retry the level, or spend a hint token to keep going with one heart." else "Retry the level, or watch a short video to keep going with one heart.") },
+            text = { Text("Retry the level, or keep going with one heart.") },
             confirmButton = { Button(onClick = vm::restart) { Text("Retry") } },
             dismissButton = {
-                Row {
+                FlowRow(horizontalArrangement = Arrangement.End) {
                     if (canSkip) TextButton(onClick = { skipAsk = true }) { Text("Skip") }
                     if (ui.tokens > 0) TextButton(onClick = vm::revive) { Text("Continue (1 hint)") }
-                    else if (rewardedReady) TextButton(onClick = { ads.showRewarded(vm::reviveFree) }) { Text("Watch ad: +1 heart") }
+                    // Offered even with hints in hand: players who'd rather keep their hints watch instead.
+                    if (rewardedReady) TextButton(onClick = { ads.showRewarded(vm::reviveFree) }) { Text("Watch ad: +1 heart") }
                 }
             },
         )
@@ -215,6 +238,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
 private const val STALL_MS = 20_000L
 private const val SKIP_STALL_MS = 60_000L
 private const val REVIEW_LEVEL = 15
+private const val BONUS_TOKENS = 2
 
 /** Every 10th level (end of the tutorial, then 20, 30, ...) shows the Puzzle IQ banner with share buttons. */
 private fun isMilestone(level: Int) = level % 10 == 0
@@ -228,7 +252,7 @@ private fun RoundIcon(symbol: String, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun WinDialog(stars: Int, iq: Int?, onShare: (ShareTarget) -> Unit, hasNext: Boolean, onNext: () -> Unit, onReplay: () -> Unit) = AlertDialog(
+private fun WinDialog(stars: Int, iq: Int?, nativeAd: NativeAd?, onNativeGone: (NativeAd) -> Unit, note: String?, onHome: () -> Unit, onShare: (ShareTarget) -> Unit, removeAdsPrice: String?, onRemoveAds: () -> Unit, onDoubleReward: (() -> Unit)?, hasNext: Boolean, onNext: () -> Unit, onReplay: () -> Unit) = AlertDialog(
     onDismissRequest = {},
     title = { Text(if (LocalLook.current.playful) "Cleared!" else "Level cleared", Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontWeight = FontWeight.Medium) },
     text = { Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -245,9 +269,14 @@ private fun WinDialog(stars: Int, iq: Int?, onShare: (ShareTarget) -> Unit, hasN
                 )
             }
         }
+        if (note != null) Text(note, Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         if (iq != null) IqBanner(iq, onShare)
+        var claimed by remember { mutableStateOf(false) }
+        if (onDoubleReward != null && !claimed) TextButton({ claimed = true; onDoubleReward() }, Modifier.padding(top = 8.dp)) { Text("Perfect! Watch an ad for +$BONUS_TOKENS hints") }
+        if (nativeAd != null) NativeAdCard(nativeAd, onNativeGone, Modifier.padding(top = 16.dp, bottom = 8.dp))
+        if (removeAdsPrice != null) TextButton(onRemoveAds, Modifier.padding(top = 8.dp)) { Text("Short ad next  ·  Remove ads $removeAdsPrice") }
     } },
-    confirmButton = { if (hasNext) Button(onClick = onNext) { Text("Next") } },
+    confirmButton = { if (hasNext) Button(onClick = onNext) { Text("Next") } else Button(onClick = onHome) { Text("Home") } },
     dismissButton = { TextButton(onClick = onReplay) { Text("Replay") } },
 )
 
@@ -300,3 +329,22 @@ private fun IqBanner(iq: Int, onShare: (ShareTarget) -> Unit) {
         }
     }
 }
+
+/** AdMob's required opt-out screen before a rewarded interstitial: a countdown the player can cancel. */
+@Composable
+private fun RewardedIntroDialog(offer: Ads.RewardedIntro) {
+    var left by remember(offer) { mutableIntStateOf(INTRO_SECONDS) }
+    LaunchedEffect(offer) {
+        while (left > 0) { delay(1000); left-- }
+        offer.accept()
+    }
+    AlertDialog(
+        onDismissRequest = offer.decline,
+        title = { Text("Free hint!") },
+        text = { Text("Watch a short ad to get 1 hint. Starting in $left…") },
+        confirmButton = { Button(onClick = offer.accept) { Text("Watch now") } },
+        dismissButton = { TextButton(onClick = offer.decline) { Text("No thanks") } },
+    )
+}
+
+private const val INTRO_SECONDS = 5
