@@ -1,6 +1,6 @@
 # Google Play listing – Arrow Escape
 
-Package ID: `com.vishwajit.arrowescape` (permanent once uploaded; the code package stays `com.arrowescape.game`) · Version 1.4.0 (code 6) · Upload file: `app/build/outputs/bundle/release/app-release.aab`
+Package ID: `com.vishwajit.arrowescape` (permanent once uploaded; the code package stays `com.arrowescape.game`) · Version 1.4.1 (code 7) · Upload file: `app/build/outputs/bundle/release/app-release.aab`
 
 ## 1. Create your upload key (once; only you should do this)
 
