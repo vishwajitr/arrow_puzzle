@@ -100,7 +100,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     log(FirebaseAnalytics.Event.LEVEL_END, FirebaseAnalytics.Param.SUCCESS to "true", "stars" to g.stars.toLong(), "mistakes" to g.mistakes.toLong())
                     val n = _ui.value.levelNumber
                     viewModelScope.launch {
-                        if (Levels.isDaily(n)) {
+                        if (Levels.isKids(n)) Unit // just for fun: no stars, nothing unlocked
+                        else if (Levels.isDaily(n)) {
                             val reward = prefs.recordDaily((n - Levels.DAILY_BASE).toLong())
                             _ui.update { it.copy(dailyReward = reward) }
                             if (reward > 0) log("daily_complete", "reward" to reward.toLong())

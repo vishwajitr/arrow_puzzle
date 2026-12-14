@@ -12,11 +12,19 @@ object Levels {
     const val DAILY_BASE = 1_000_000
     private const val DAILY_DIFFICULTY = 150 // a fixed, mid-game difficulty for everyone
     fun daily(day: Long) = DAILY_BASE + day.toInt()
-    fun isDaily(n: Int) = n >= DAILY_BASE
+    fun isDaily(n: Int) = n in DAILY_BASE until KIDS_BASE
+
+    /** Kids puzzles: small, easy boards shaped like a picture, numbered [KIDS_BASE] + a random seed. Never stored. */
+    const val KIDS_BASE = 2_000_000
+    private val KIDS = DifficultyConfig(0, 10, 9, 0.75f, 2.5f, 0.10f, 3)
+    fun kids() = KIDS_BASE + kotlin.random.Random.nextInt(1_000_000)
+    fun isKids(n: Int) = n >= KIDS_BASE
+    fun kidsShape(n: Int) = Shape.pictures[(n - KIDS_BASE) % Shape.pictures.size]
 
     /** Tutorial levels come from assets/levels/N.json (read via [readAsset]); the rest are generated from the seed. */
     fun load(n: Int, readAsset: (String) -> String): Level = when {
         isDaily(n) -> Generator.generate(n, Difficulty.forLevel(DAILY_DIFFICULTY))
+        isKids(n) -> Generator.generate(n, KIDS, kidsShape(n))
         n <= TUTORIAL_LEVELS -> parse(readAsset("levels/$n.json"))
         else -> Generator.generate(n)
     }

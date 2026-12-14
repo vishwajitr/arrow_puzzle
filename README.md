@@ -33,7 +33,7 @@ Release signing, store listing text, graphics, Data safety answers and upload st
 
 **Solvable by construction.** The generator places arrows one at a time, and each new arrow's exit ray only has to be clear of arrows placed before it. Removing them in reverse order always works. The solver still verifies every level, and the unit tests check levels 11–500 (and a sample of 501–1000). Levels come in blocks of 500: clearing level 500 opens 501–1000, and so on (`Levels.total`); past 500 they stay at the hardest 12x16 setting.
 
-**Shaped boards.** From level 41 on, every even level uses a silhouette (heart, circle, diamond, cross, hourglass, ring, plus pixel-art cat, fish, rabbit, turtle, star and house; `Shape` in `game/Generator.kt`). Cells outside the shape hold no arrows, but exit rays pass straight through them, so the same construction and solver still apply. From level 131 on, arrows get longer and snakier. Boards fill to a target `density` (75% early, 95% at the top). A second fill pass plugs gaps with arrows that are removed last: their own path may cross anything, but no cell of theirs sits in another arrow's path, so levels stay solvable.
+**Shaped boards.** From level 41 on, every even level uses a random (seeded by level, so fixed) silhouette (heart, circle, diamond, cross, hourglass, ring, plus pixel-art cat, fish, rabbit, turtle, star and house; `Shape` in `game/Generator.kt`). Cells outside the shape hold no arrows, but exit rays pass straight through them, so the same construction and solver still apply. From level 131 on, arrows get longer and snakier. Boards fill to a target `density` (75% early, 95% at the top). A second fill pass plugs gaps with arrows that are removed last: their own path may cross anything, but no cell of theirs sits in another arrow's path, so levels stay solvable.
 
 ## Styles
 
@@ -73,6 +73,8 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 **Daily challenge:** one generated level per local day (level number `Levels.DAILY_BASE + day`, mid-game difficulty), from Home. It is stored apart from the stars, so it never changes the level progress. The first clear each day gives 2 hints, or 3 on every 7th day of a streak. No skip, IQ banner, review prompt or interstitial there.
 
 **Skip level** (from level 11): offered after 60 s without a correct move, or in the out-of-hearts dialog. Pay with a rewarded ad or 2 hint tokens (a hint costs 1, so the hint stays the cheaper way through). A skipped level counts as cleared with 0 stars and can be replayed for stars. No interstitial follows a skip.
+
+**Kids** (Home): small, easy boards shaped like a cat, fish, rabbit, turtle, star, house or heart, picked at random (`Levels.kids()`, numbered from 2,000,000). Endless; Next gives a new picture with no full-screen ad; no stars, skips or progress.
 
 **Puzzle IQ and sharing** (`data/Share.kt`): every 10th cleared level, the win dialog shows the player's "Puzzle IQ" (a playful score from levels cleared and average stars: 80 at the start, about 116 after the tutorial, capped at 160) with a title (Sharp Thinker, Clever Solver, Puzzle Master, Arrow Genius). X, Facebook and Instagram buttons share a 1080x1080 card image plus a store link straight to that app; if it isn't installed, or with More, the system share sheet opens. Sharing earns nothing (Facebook and Play don't allow rewarded sharing). Logged as the Firebase `share` event.
 

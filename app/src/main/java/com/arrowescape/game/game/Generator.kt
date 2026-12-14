@@ -122,8 +122,11 @@ enum class Shape(val contains: (x: Float, y: Float) -> Boolean) {
     }.toSet()
 
     companion object {
-        /** Even levels in a shaped tier get a shape, cycling through all of them; odd levels stay rectangular. */
-        fun forLevel(n: Int, cfg: DifficultyConfig) = if (cfg.shaped && n % 2 == 0) entries[(n / 2) % entries.size] else null
+        /** Even levels in a shaped tier get a random shape (seeded by the level, so it never changes); odd ones stay rectangular. */
+        fun forLevel(n: Int, cfg: DifficultyConfig) = if (cfg.shaped && n % 2 == 0) entries[Random(n).nextInt(entries.size)] else null
+
+        /** Shapes a child can name, for the Kids section. */
+        val pictures = listOf(CAT, FISH, RABBIT, TURTLE, STAR, HOUSE, HEART)
     }
 }
 
@@ -152,12 +155,12 @@ object Generator {
     private const val CANDIDATES = 3
 
     /** Deterministic: the same [levelNumber] always yields the same level. */
-    fun generate(levelNumber: Int, config: DifficultyConfig = Difficulty.forLevel(levelNumber)): Level {
+    fun generate(levelNumber: Int, config: DifficultyConfig = Difficulty.forLevel(levelNumber), shape: Shape? = Shape.forLevel(levelNumber, config)): Level {
         var best: Level? = null
         var bestScore = Int.MAX_VALUE
         var attempt = 0
         // Try a few seeded candidates and keep the one closest to the target depth (ties: more arrows).
-        val off = Shape.forLevel(levelNumber, config)?.off(config.rows, config.cols).orEmpty()
+        val off = shape?.off(config.rows, config.cols).orEmpty()
         val cfg = config
         while (attempt < CANDIDATES || best == null) {
             val level = build(Random(levelNumber * 1_000_003L + attempt), cfg, off)

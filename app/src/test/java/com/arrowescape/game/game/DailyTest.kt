@@ -30,4 +30,16 @@ class DailyTest {
         assertThat(Levels.total(1001)).isEqualTo(1500)
         for (n in 501..1000 step 7) assertThat(Solver.solve(Generator.generate(n))).isNotNull()
     }
+
+    @Test fun kidsPuzzlesAreEasyPicturesAndNeverDaily() {
+        repeat(200) {
+            val n = Levels.kids()
+            assertThat(Levels.isKids(n)).isTrue()
+            assertThat(Levels.isDaily(n)).isFalse()
+            val l = Levels.load(n) { error("kids never read assets") }
+            assertThat(l.off).isEqualTo(Levels.kidsShape(n).off(l.rows, l.cols))
+            assertThat(Solver.solve(l)).isNotNull()
+        }
+        assertThat(Levels.isDaily(Levels.daily(20_440))).isTrue()
+    }
 }

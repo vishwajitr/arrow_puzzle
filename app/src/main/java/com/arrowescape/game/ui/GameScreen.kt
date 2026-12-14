@@ -84,6 +84,8 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
     val watchForHint = { ads.showRewarded(vm::rewardHint) }
     val haptics = LocalHapticFeedback.current
     val daily = Levels.isDaily(ui.levelNumber) // a treat: no skip, IQ banner, review prompt or interstitial
+    val kids = Levels.isKids(ui.levelNumber) // same treat, plus Next is a new random picture with no ad
+    val special = daily || kids
     val look = LocalLook.current
 
     LaunchedEffect(settings.haptics) {
@@ -98,7 +100,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
     val activity = LocalActivity.current
     val app = LocalContext.current.applicationContext as App
     LaunchedEffect(ui.status) {
-        if (ui.status == Status.WON && !daily && ui.levelNumber >= REVIEW_LEVEL && !isMilestone(ui.levelNumber) && activity != null) {
+        if (ui.status == Status.WON && !special && ui.levelNumber >= REVIEW_LEVEL && !isMilestone(ui.levelNumber) && activity != null) {
             delay(1500) // let the stars and confetti play first
             askForReviewOnce(activity, app.prefs)
         }
@@ -117,7 +119,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
         if (ui.status == Status.PLAYING && !ui.paused) { delay(SKIP_STALL_MS); veryStuck = true }
     }
     // No skipping the tutorial (it teaches the rules) or a daily challenge; needs an ad or SKIP_COST tokens to pay with.
-    val canSkip = !daily && ui.levelNumber > Levels.TUTORIAL_LEVELS && (rewardedReady || ui.tokens >= SKIP_COST)
+    val canSkip = !special && ui.levelNumber > Levels.TUTORIAL_LEVELS && (rewardedReady || ui.tokens >= SKIP_COST)
     var skipAsk by remember { mutableStateOf(false) }
     val skipTo = { viaAd: Boolean -> val n = ui.levelNumber; skipAsk = false; vm.skip(viaAd) { vm.load(n + 1) } }
     val pulse = if (stuck) rememberInfiniteTransition(label = "stuck")
@@ -130,7 +132,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 RoundIcon("Ⅱ", "Pause") { vm.setPaused(true) }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val title = if (daily) "Daily" else "Level ${ui.levelNumber}"
+                    val title = when { daily -> "Daily"; kids -> "Kids · ${Levels.kidsShape(ui.levelNumber).name.lowercase().replaceFirstChar(Char::uppercase)}"; else -> "Level ${ui.levelNumber}" }
                     if (look.playful) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     else Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, letterSpacing = 3.sp)
                     Row(Modifier.semantics { contentDescription = "${ui.hearts} hearts" }) {
@@ -179,9 +181,9 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
         )
         ui.status == Status.WON -> WinDialog(
             stars = ui.stars,
-            iq = ui.iq.takeIf { !daily && isMilestone(ui.levelNumber) },
+            iq = ui.iq.takeIf { !special && isMilestone(ui.levelNumber) },
             // Native card: not with the IQ banner (its space) or when a full-screen ad follows (one ad per break).
-            nativeAd = nativeAd?.takeIf { !adsRemoved && (daily || !isMilestone(ui.levelNumber)) && !ads.interstitialDue(ui.levelNumber, ui.stars) },
+            nativeAd = nativeAd?.takeIf { !adsRemoved && (special || !isMilestone(ui.levelNumber)) && !ads.interstitialDue(ui.levelNumber, ui.stars) },
             onNativeGone = ads::onNativeShown,
             note = when {
                 !daily -> null
@@ -190,7 +192,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
             },
             onHome = onHome,
             // An ad is about to show: offer the way out right here, where it's relevant. Hidden for buyers (no ad due).
-            removeAdsPrice = removeAdsPrice?.takeIf { !daily && ads.interstitialDue(ui.levelNumber, ui.stars) },
+            removeAdsPrice = removeAdsPrice?.takeIf { !special && ads.interstitialDue(ui.levelNumber, ui.stars) },
             onRemoveAds = onRemoveAds,
             // A perfect win is the happiest moment: offer a bigger reward for an optional ad.
             onDoubleReward = if (ui.stars == 3 && rewardedReady) ({ ads.showRewarded { vm.rewardTokens(BONUS_TOKENS) } }) else null,
@@ -203,7 +205,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 // Capture the level now: reading ui.levelNumber inside the callback after the ad closes picks up any
                 // advance a second Next tap already made, which skipped a level.
                 val n = ui.levelNumber
-                ads.maybeShowInterstitial(n, ui.stars, onBonus = { vm.rewardTokens(1) }) { vm.load(n + 1) }
+                if (kids) vm.load(Levels.kids()) else ads.maybeShowInterstitial(n, ui.stars, onBonus = { vm.rewardTokens(1) }) { vm.load(n + 1) }
             },
             onReplay = vm::restart,
         )

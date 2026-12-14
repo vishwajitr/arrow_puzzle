@@ -53,7 +53,7 @@ import com.arrowescape.game.data.ThemeMode
 import com.arrowescape.game.game.Levels
 
 @Composable
-fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onSettings: () -> Unit, onDaily: () -> Unit = {}, onGift: () -> Unit = {}) {
+fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onSettings: () -> Unit, onDaily: () -> Unit = {}, onKids: () -> Unit = {}, onGift: () -> Unit = {}) {
     val look = LocalLook.current
     val level = progress.unlocked
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -85,6 +85,8 @@ fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onS
                 if (streak > 1) append("  ·  $streak days")
             }, fontSize = label, letterSpacing = spacing)
         }
+        Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
+        SecondaryButton(onKids, wide) { Text(if (look.playful) "Kids  🐱 🐟 🐰" else "Kids", fontSize = label, letterSpacing = spacing) }
         Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
         SecondaryButton(onLevels, wide) { Text("Levels", fontSize = label, letterSpacing = spacing) }
         Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
