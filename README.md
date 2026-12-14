@@ -33,7 +33,7 @@ Release signing, store listing text, graphics, Data safety answers and upload st
 
 **Solvable by construction.** The generator places arrows one at a time, and each new arrow's exit ray only has to be clear of arrows placed before it. Removing them in reverse order always works. The solver still verifies every level, and the unit tests check levels 11–500 (and a sample of 501–1000). Levels come in blocks of 500: clearing level 500 opens 501–1000, and so on (`Levels.total`); past 500 they stay at the hardest 12x16 setting.
 
-**Shaped boards.** From level 41 on, every even level uses a silhouette (heart, circle, diamond, cross, hourglass, ring; `Shape` in `game/Generator.kt`). Cells outside the shape hold no arrows, but exit rays pass straight through them, so the same construction and solver still apply. From level 131 on, arrows get longer and snakier. Boards fill to a target `density` (75% early, 95% at the top). A second fill pass plugs gaps with arrows that are removed last: their own path may cross anything, but no cell of theirs sits in another arrow's path, so levels stay solvable.
+**Shaped boards.** From level 41 on, every even level uses a silhouette (heart, circle, diamond, cross, hourglass, ring, plus pixel-art cat, fish, rabbit, turtle, star and house; `Shape` in `game/Generator.kt`). Cells outside the shape hold no arrows, but exit rays pass straight through them, so the same construction and solver still apply. From level 131 on, arrows get longer and snakier. Boards fill to a target `density` (75% early, 95% at the top). A second fill pass plugs gaps with arrows that are removed last: their own path may cross anything, but no cell of theirs sits in another arrow's path, so levels stay solvable.
 
 ## Styles
 

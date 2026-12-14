@@ -17,6 +17,12 @@ data class DifficultyConfig(
     val shaped: Boolean = false,
 )
 
+/** [Shape] from ASCII art: each board cell takes the art pixel under its centre. */
+private fun art(vararg rows: String): (Float, Float) -> Boolean = { x, y ->
+    val r = ((y + 1) / 2 * rows.size).toInt().coerceIn(0, rows.size - 1)
+    rows[r][((x + 1) / 2 * rows[r].length).toInt().coerceIn(0, rows[r].length - 1)] == '#'
+}
+
 /** Board silhouettes, tested on cell centres in normalised coordinates (x, y in -1..1, y down). */
 enum class Shape(val contains: (x: Float, y: Float) -> Boolean) {
     HEART({ x, y ->
@@ -29,7 +35,86 @@ enum class Shape(val contains: (x: Float, y: Float) -> Boolean) {
     DIAMOND({ x, y -> abs(x) + abs(y) <= 1.08f }),
     CROSS({ x, y -> abs(x) <= 0.4f || abs(y) <= 0.4f }),
     HOURGLASS({ x, y -> abs(x) <= abs(y) + 0.2f }),
-    RING({ x, y -> (x * x + y * y).let { it in 0.16f..1f } });
+    RING({ x, y -> (x * x + y * y).let { it in 0.16f..1f } }),
+    // Pixel-art silhouettes: '#' is board, '.' is off; stretched to the board's size.
+    CAT(art(
+        "#..........#",
+        "##........##",
+        "###......###",
+        "############",
+        "############",
+        "###..##..###",
+        "###..##..###",
+        "############",
+        "#####..#####",
+        "############",
+        ".##########.",
+        "...######...",
+    )),
+    FISH(art(
+        "....####....",
+        "..#######..#",
+        ".#########.#",
+        "############",
+        "#.##########",
+        "############",
+        ".#########.#",
+        "..#######..#",
+        "....####....",
+    )),
+    RABBIT(art(
+        ".##......##.",
+        ".##......##.",
+        ".###....###.",
+        "..###..###..",
+        "..########..",
+        ".##########.",
+        ".#..####..#.",
+        ".##########.",
+        "..########..",
+        "############",
+        ".##########.",
+        "..########..",
+    )),
+    TURTLE(art(
+        "....####....",
+        "...######...",
+        "..########.#",
+        ".###########",
+        "############",
+        "#.#########.",
+        ".##########.",
+        ".##########.",
+        "..#######...",
+        ".##.....##..",
+    )),
+    STAR(art(
+        ".....##.....",
+        ".....##.....",
+        "....####....",
+        "############",
+        ".##########.",
+        "..########..",
+        "...######...",
+        "..########..",
+        "..###..###..",
+        ".###....###.",
+        ".##......##.",
+    )),
+    HOUSE(art(
+        ".....##.....",
+        "....####....",
+        "...######...",
+        "..########..",
+        ".##########.",
+        "############",
+        ".##########.",
+        ".#..####..#.",
+        ".#..####..#.",
+        ".##########.",
+        ".####..####.",
+        ".####..####.",
+    ));
 
     /** Cells of a rows x cols grid that fall outside this shape. */
     fun off(rows: Int, cols: Int): Set<Cell> = (0 until rows * cols).map { Cell(it / cols, it % cols) }.filterNot {
