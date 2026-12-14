@@ -4,7 +4,9 @@ import org.json.JSONObject
 
 object Levels {
     const val TUTORIAL_LEVELS = 10
-    const val TOTAL = 500 // ponytail: generator is unbounded; raise this to ship more levels
+    const val TOTAL = 500 // one block; clearing a block's last level shows the next one (the generator is unbounded)
+    /** Levels shown: whole blocks of [TOTAL], enough to include [unlocked]. 500 until level 500 is cleared, then 1000, … */
+    fun total(unlocked: Int) = ((unlocked - 1) / TOTAL + 1) * TOTAL
 
     /** Daily challenges are numbered [DAILY_BASE] + local day, so each day has its own seed. Never stored as stars. */
     const val DAILY_BASE = 1_000_000

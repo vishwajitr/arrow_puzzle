@@ -66,7 +66,6 @@ class MainActivity : ComponentActivity() {
             val privacyRequired by ads.privacyOptionsRequired.collectAsStateWithLifecycle()
             val removeAdsPrice by billing.price.collectAsStateWithLifecycle()
             val purchasePending by billing.pending.collectAsStateWithLifecycle()
-            val rewardedReady by ads.rewardedReady.collectAsStateWithLifecycle()
             ArrowTheme(dark, settings.style) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val nav = rememberNavController()
@@ -75,12 +74,11 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.fillMaxSize()) {
                                 HomeScreen(
                                     progress,
-                                    onPlay = { nav.navigate("game/${progress.unlocked.coerceAtMost(Levels.TOTAL)}") },
+                                    onPlay = { nav.navigate("game/${progress.unlocked}") },
                                     onLevels = { nav.navigate("levels") },
                                     onSettings = { nav.navigate("settings") },
                                     onDaily = { nav.navigate("game/${Levels.daily(today())}") },
-                                    giftReady = rewardedReady,
-                                    onGift = { ads.showRewarded { scope.launch { prefs.claimGift(today()) } } },
+                                    onGift = { scope.launch { prefs.claimGift(today()) } },
                                 )
                                 AdBanner(ads, Modifier.align(Alignment.BottomCenter), collapsible = true)
                             }

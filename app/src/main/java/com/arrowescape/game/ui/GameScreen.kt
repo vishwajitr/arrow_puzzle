@@ -116,8 +116,8 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
         veryStuck = false
         if (ui.status == Status.PLAYING && !ui.paused) { delay(SKIP_STALL_MS); veryStuck = true }
     }
-    // No skipping the tutorial (it teaches the rules) or the last level; needs an ad or SKIP_COST tokens to pay with.
-    val canSkip = ui.levelNumber in (Levels.TUTORIAL_LEVELS + 1) until Levels.TOTAL && (rewardedReady || ui.tokens >= SKIP_COST)
+    // No skipping the tutorial (it teaches the rules) or a daily challenge; needs an ad or SKIP_COST tokens to pay with.
+    val canSkip = !daily && ui.levelNumber > Levels.TUTORIAL_LEVELS && (rewardedReady || ui.tokens >= SKIP_COST)
     var skipAsk by remember { mutableStateOf(false) }
     val skipTo = { viaAd: Boolean -> val n = ui.levelNumber; skipAsk = false; vm.skip(viaAd) { vm.load(n + 1) } }
     val pulse = if (stuck) rememberInfiniteTransition(label = "stuck")
@@ -198,7 +198,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 activity?.let { shareIq(it, ui.iq, ui.cleared, target) }
                 app.analytics.logEvent(FirebaseAnalytics.Event.SHARE, bundleOf(FirebaseAnalytics.Param.METHOD to target.name.lowercase(), FirebaseAnalytics.Param.CONTENT_TYPE to "puzzle_iq"))
             },
-            hasNext = ui.levelNumber < Levels.TOTAL,
+            hasNext = !daily, // levels never run out: clearing 500 opens 501–1000
             onNext = {
                 // Capture the level now: reading ui.levelNumber inside the callback after the ad closes picks up any
                 // advance a second Next tap already made, which skipped a level.
@@ -341,7 +341,7 @@ private fun RewardedIntroDialog(offer: Ads.RewardedIntro) {
     AlertDialog(
         onDismissRequest = offer.decline,
         title = { Text("Free hint!") },
-        text = { Text("Watch a short ad to get 1 hint. Starting in $left…") },
+        text = { Text("Watch a short video to get 1 hint. Videos can't be skipped. Starting in $left…") },
         confirmButton = { Button(onClick = offer.accept) { Text("Watch now") } },
         dismissButton = { TextButton(onClick = offer.decline) { Text("No thanks") } },
     )

@@ -31,13 +31,13 @@ Release signing, store listing text, graphics, Data safety answers and upload st
 | `ui/Board.kt` | Canvas board: snake movement, bounce-and-shake, hint glow, hit-testing |
 | `data/` | DataStore prefs, SoundPool effects, AdMob |
 
-**Solvable by construction.** The generator places arrows one at a time, and each new arrow's exit ray only has to be clear of arrows placed before it. Removing them in reverse order always works. The solver still verifies every level, and the unit tests check levels 11–500.
+**Solvable by construction.** The generator places arrows one at a time, and each new arrow's exit ray only has to be clear of arrows placed before it. Removing them in reverse order always works. The solver still verifies every level, and the unit tests check levels 11–500 (and a sample of 501–1000). Levels come in blocks of 500: clearing level 500 opens 501–1000, and so on (`Levels.total`); past 500 they stay at the hardest 12x16 setting.
 
 **Shaped boards.** From level 41 on, every even level uses a silhouette (heart, circle, diamond, cross, hourglass, ring; `Shape` in `game/Generator.kt`). Cells outside the shape hold no arrows, but exit rays pass straight through them, so the same construction and solver still apply. From level 131 on, arrows get longer and snakier. Boards fill to a target `density` (75% early, 95% at the top). A second fill pass plugs gaps with arrows that are removed last: their own path may cross anything, but no cell of theirs sits in another arrow's path, so levels stay solvable.
 
 ## Styles
 
-Settings → **Style** switches between **Classic** for adults (default: slim near-black arrows on white, a calm blue accent for the main button and hint glow, outlined controls) and **Playful** for kids (a bright colour per arrow on white, a violet accent, emoji hearts, filled pill buttons). Both use pure white backgrounds in light mode; dark mode is still available. It works with the light/dark theme setting. Everything that differs lives in one `Look` in `ui/Theme.kt`, so the screens are shared.
+Settings → **Style** switches between **Classic** for adults (slim near-black arrows on white, a calm blue accent for the main button and hint glow, outlined controls) and **Playful** for kids (a bright colour per arrow on white, a violet accent, emoji hearts, filled pill buttons). New installs start in **Playful** with the **Dark** theme. Both styles use pure white backgrounds in light mode. It works with the light/dark theme setting. Everything that differs lives in one `Look` in `ui/Theme.kt`, so the screens are shared.
 
 ## Tutorial levels
 
@@ -65,7 +65,7 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 | Interstitial | On **Next**, paced by `data/AdPacer.kt`: from level 20 (ad-free start), at least 3 levels and 90 s since the last full-screen ad, never on the first level of a session, postponed after a 1-star win; a rewarded video resets the count. When one is due the win dialog says "Short ad next · Remove ads {price}". No interstitial after the daily challenge or a skip |
 | Rewarded interstitial | Every 2nd due interstitial slot instead offers "Free hint! A short ad starts in 5…" with **No thanks** (AdMob's required opt-out); watching gives 1 hint. Off in a release until `ARROW_ADMOB_REWARDED_INTERSTITIAL_ID` is set |
 | Native | A small card (with an "Ad" badge) in the win dialog, except on IQ milestones and when a full-screen ad follows (`ui/NativeAdCard.kt`). Off in a release until `ARROW_ADMOB_NATIVE_ID` is set |
-| Rewarded | "Watch an ad for a hint" when out of hints (shows the hint at once; after 20 s without a correct move it pulses as "Stuck?"); "Watch ad: +1 heart" in the out-of-hearts dialog (also when the player has hints); "Skip this level" (ad, or 2 hints); "Perfect! Watch an ad for +2 hints" after a 3-star win; Home's "Free gift: watch an ad for 3 hints" once a day |
+| Rewarded | "Watch an ad for a hint" when out of hints (shows the hint at once; after 20 s without a correct move it pulses as "Stuck?"); "Watch ad: +1 heart" in the out-of-hearts dialog (also when the player has hints); "Skip this level" (ad, or 2 hints); "Perfect! Watch an ad for +2 hints" after a 3-star win. Home's "Free daily gift: 3 hints" needs no ad (an unskippable video for a gift felt like a trap). |
 | App open | When returning to the app (warm start), only for players past level 20, at most once per 4 h, never on cold launch or within 90 s of another ad |
 
 **Mediation:** the AppLovin, Meta Audience Network, Unity Ads (plus its SDK, which the adapter no longer pulls in) and Liftoff (Vungle) adapters are included. They do nothing until those networks are added to a mediation group in the AdMob console. Debug builds skip adapter start-up, because Google's test app id carries dummy mediation configs that take about 30 s to time out.

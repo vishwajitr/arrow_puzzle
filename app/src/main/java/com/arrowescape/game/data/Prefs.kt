@@ -22,8 +22,8 @@ enum class Style { CLASSIC, PLAYFUL }
 data class Settings(
     val sound: Boolean = true,
     val haptics: Boolean = true,
-    val theme: ThemeMode = ThemeMode.SYSTEM,
-    val style: Style = Style.CLASSIC,
+    val theme: ThemeMode = ThemeMode.DARK,
+    val style: Style = Style.PLAYFUL,
     /** Cached "Remove ads" entitlement; Play's purchase list (see Billing) is the source of truth. */
     val adsRemoved: Boolean = false,
 )
@@ -31,7 +31,7 @@ data class Settings(
 data class Progress(
     val stars: Map<Int, Int> = emptyMap(), // level -> best stars
     val hintTokens: Int = START_TOKENS,
-    val giftDay: Long = -1, // epoch day the daily ad gift was last claimed
+    val giftDay: Long = -1, // epoch day the daily gift was last claimed
     val dailyDone: Long = -1, // epoch day the daily challenge was last cleared
     val dailyStreak: Int = 0,
 ) {
@@ -71,8 +71,8 @@ class Prefs(context: Context) {
     val settings: Flow<Settings> = store.data.map {
         Settings(
             it[sound] ?: true, it[haptics] ?: true,
-            it[theme]?.let(ThemeMode::valueOf) ?: ThemeMode.SYSTEM,
-            it[style]?.let(Style::valueOf) ?: Style.CLASSIC,
+            it[theme]?.let(ThemeMode::valueOf) ?: ThemeMode.DARK,
+            it[style]?.let(Style::valueOf) ?: Style.PLAYFUL,
             it[adsRemoved] ?: false,
         )
     }
@@ -112,7 +112,7 @@ class Prefs(context: Context) {
     /** Reward for watching a rewarded ad. */
     suspend fun addToken(n: Int = 1) = store.edit { it[tokens] = (it[tokens] ?: Progress.START_TOKENS) + n }
 
-    /** Daily ad gift: [GIFT_TOKENS] hints, once per [today] (epoch day). */
+    /** Daily gift: [GIFT_TOKENS] hints, once per [today] (epoch day). */
     suspend fun claimGift(today: Long) = store.edit {
         if ((it[giftDay] ?: -1) >= today) return@edit
         it[giftDay] = today

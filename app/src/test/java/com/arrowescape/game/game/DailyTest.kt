@@ -22,4 +22,12 @@ class DailyTest {
         // Daily wins are stored apart from stars, so the next level to play stays the same.
         assertThat(Progress(stars = mapOf(1 to 3, 2 to 2), dailyDone = 20_440, dailyStreak = 5).unlocked).isEqualTo(3)
     }
+
+    @Test fun clearingLevel500OpensTheNext500() {
+        assertThat(Levels.total(1)).isEqualTo(500)
+        assertThat(Levels.total(500)).isEqualTo(500)
+        assertThat(Levels.total(501)).isEqualTo(1000) // level 500 cleared
+        assertThat(Levels.total(1001)).isEqualTo(1500)
+        for (n in 501..1000 step 7) assertThat(Solver.solve(Generator.generate(n))).isNotNull()
+    }
 }

@@ -53,9 +53,9 @@ import com.arrowescape.game.data.ThemeMode
 import com.arrowescape.game.game.Levels
 
 @Composable
-fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onSettings: () -> Unit, onDaily: () -> Unit = {}, giftReady: Boolean = false, onGift: () -> Unit = {}) {
+fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onSettings: () -> Unit, onDaily: () -> Unit = {}, onGift: () -> Unit = {}) {
     val look = LocalLook.current
-    val level = progress.unlocked.coerceAtMost(Levels.TOTAL)
+    val level = progress.unlocked
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (look.playful) {
             Text("Arrow", fontSize = 52.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
@@ -89,11 +89,10 @@ fun HomeScreen(progress: Progress, onPlay: () -> Unit, onLevels: () -> Unit, onS
         SecondaryButton(onLevels, wide) { Text("Levels", fontSize = label, letterSpacing = spacing) }
         Spacer(Modifier.height(if (look.playful) 14.dp else 12.dp))
         SecondaryButton(onSettings, wide) { Text("Settings", fontSize = label, letterSpacing = spacing) }
-        // Once a day: an optional ad for a few hints. Also a reason to open the app daily.
-        if (giftReady && progress.giftDay < today()) {
-            Spacer(Modifier.height(12.dp))
-            TextButton(onGift) { Text("Free gift: watch an ad for $GIFT_TOKENS hints", fontSize = label) }
-        }
+        // Once a day: a few free hints, no ad (an unskippable video here felt like a trap). Also a reason to open the app daily.
+        Spacer(Modifier.height(12.dp))
+        if (progress.giftDay < today()) TextButton(onGift) { Text("Free daily gift: $GIFT_TOKENS hints", fontSize = label) }
+        else Text("+$GIFT_TOKENS hints added. New gift tomorrow!", fontSize = label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
     }
 }
 
@@ -101,16 +100,17 @@ private const val PER_PAGE = 30
 
 @Composable
 fun LevelSelectScreen(progress: Progress, onPick: (Int) -> Unit, onBack: () -> Unit) {
-    val pages = (Levels.TOTAL + PER_PAGE - 1) / PER_PAGE
+    val total = Levels.total(progress.unlocked)
+    val pages = (total + PER_PAGE - 1) / PER_PAGE
     val pager = rememberPagerState(initialPage = ((progress.unlocked - 1) / PER_PAGE).coerceIn(0, pages - 1)) { pages }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onBack) { Text("‹ Back", fontSize = 18.sp) }
             Spacer(Modifier.weight(1f))
-            Text("Levels ${pager.currentPage * PER_PAGE + 1}–${minOf((pager.currentPage + 1) * PER_PAGE, Levels.TOTAL)}", style = MaterialTheme.typography.titleMedium)
+            Text("Levels ${pager.currentPage * PER_PAGE + 1}–${minOf((pager.currentPage + 1) * PER_PAGE, total)}", style = MaterialTheme.typography.titleMedium)
         }
         HorizontalPager(pager, Modifier.weight(1f)) { page ->
-            val range = (page * PER_PAGE + 1)..minOf((page + 1) * PER_PAGE, Levels.TOTAL)
+            val range = (page * PER_PAGE + 1)..minOf((page + 1) * PER_PAGE, total)
             LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxSize().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(range.toList()) { n -> LevelTile(n, progress.stars[n] ?: 0, locked = n > progress.unlocked, current = n == progress.unlocked, onPick) }
             }
