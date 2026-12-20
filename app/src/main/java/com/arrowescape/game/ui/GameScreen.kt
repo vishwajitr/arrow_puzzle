@@ -89,7 +89,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
     val daily = Levels.isDaily(ui.levelNumber) // a treat: no skip, IQ banner, review prompt or interstitial
     val kids = Levels.isKids(ui.levelNumber) // same treat, plus Next is a new random picture with no ad
     val special = daily || kids
-    // Every 3rd cleared level of the session shows a performance recap instead of the IQ banner's slot (and that win carries no ad).
+    // Every Nth (Tuning.recapEvery, 3) cleared level of the session shows a performance recap instead of the IQ banner's slot (and that win carries no ad).
     val iqShown = !special && isMilestone(ui.levelNumber)
     val recap = ui.recap.takeIf { !special && !iqShown }
     val look = LocalLook.current
@@ -299,7 +299,7 @@ private fun RecapCard(r: Recap) {
         Modifier.padding(top = 14.dp).fillMaxWidth().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), RoundedCornerShape(16.dp)).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Your last 3 levels", fontWeight = FontWeight.Medium)
+        Text("Your last ${r.results.size} levels", fontWeight = FontWeight.Medium)
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
             r.results.forEach { res ->
                 Column(Modifier.padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -308,7 +308,7 @@ private fun RecapCard(r: Recap) {
                 }
             }
         }
-        Text("${r.stars} of 9 stars  ·  ${r.avgSeconds}s per level", Modifier.padding(top = 6.dp), fontSize = 13.sp)
+        Text("${r.stars} of ${r.results.size * 3} stars  ·  ${r.avgSeconds}s per level", Modifier.padding(top = 6.dp), fontSize = 13.sp)
         Text(r.message, Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }

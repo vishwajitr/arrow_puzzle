@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.billing)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.config)
     implementation(libs.play.review)
     // AdMob mediation (bidding): idle until the networks are added to mediation groups in the AdMob console
     implementation(libs.mediation.applovin)

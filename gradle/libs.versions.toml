@@ -44,6 +44,7 @@ ump = { module = "com.google.android.ump:user-messaging-platform", version.ref =
 billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+firebase-config = { module = "com.google.firebase:firebase-config" }
 play-review = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
 mediation-applovin = { module = "com.google.ads.mediation:applovin", version.ref = "medApplovin" }
 mediation-meta = { module = "com.google.ads.mediation:facebook", version.ref = "medMeta" }

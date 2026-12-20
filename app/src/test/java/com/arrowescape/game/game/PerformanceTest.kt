@@ -29,6 +29,18 @@ class PerformanceTest {
         assertThat(perf(3, 3, 2, 2, 2, 3, 3).recap()).isNull() // 7th level
     }
 
+    @Test fun recapIntervalComesFromTheTuning() {
+        var every = 3
+        val p = Performance { every }
+        listOf(3, 3).forEachIndexed { i, st -> p.add(Result(50 + i, st, 20)) }
+        every = 2
+        assertThat(p.recap()!!.results).hasSize(2)
+        every = 0
+        assertThat(p.recap()).isNull() // off
+        every = 5
+        assertThat(p.recap()).isNull()
+    }
+
     @Test fun replayingTheSameLevelIsIgnored() {
         val p = perf(3, 3)
         assertThat(p.add(Result(51, 1, 5))).isFalse()

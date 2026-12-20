@@ -74,6 +74,8 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 
 **Skip level** (from level 11): offered after 60 s without a correct move, or in the out-of-hearts dialog. Pay with a rewarded ad or 2 hint tokens (a hint costs 1, so the hint stays the cheaper way through). A skipped level counts as cleared with 0 stars and can be replayed for stars. No interstitial follows a skip.
 
+**Remote tuning and A/B tests** (`data/Tuning.kt`, Firebase Remote Config): the ad and recap numbers can be changed from the Firebase console without a build. Parameters (defaults in brackets): `ad_first_level` (50), `ad_gap_flow` (2), `ad_gap_steady` (3), `ad_decline_max` (2), `ad_cooldown_s` (30), `recap_every` (3, 0 = off), `interstitials_on` (true; the emergency off switch for interstitials and app-open ads). Values are clamped to safe ranges, fetched at launch (12 h minimum, none in debug) and used from the next launch, so a session never changes rules midway. The user property `stage` (new / mid / veteran) targets A/B tests at players who see ads. Run one ad experiment at a time; judge on day-1/day-7 retention, then ad revenue per user (link AdMob to Firebase).
+
 **Performance recap** (`game/Performance.kt`): every 3rd level cleared in a session, the win dialog shows the last 3 results (stars, average seconds), the 3-star streak or the change vs the previous 3, and a short motivating message (not on milestone levels, which show the Puzzle IQ card). Logged as `recap_shown`.
 
 **Kids** (Home): small, easy boards shaped like a cat, fish, rabbit, turtle, star, house or heart, picked at random (`Levels.kids()`, numbered from 2,000,000). Endless; Next gives a new picture with no full-screen ad; no stars, skips or progress.

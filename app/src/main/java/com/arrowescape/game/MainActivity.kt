@@ -57,7 +57,13 @@ class MainActivity : ComponentActivity() {
         val prefs = (application as App).prefs
         billing = Billing(this, prefs, lifecycleScope).also { it.start() }
         lifecycleScope.launch { prefs.settings.collect { ads.removed.value = it.adsRemoved } }
-        lifecycleScope.launch { prefs.progress.collect { ads.veteran = it.unlocked > AdPacer.FIRST_LEVEL } }
+        lifecycleScope.launch {
+            prefs.progress.collect {
+                val app = application as App
+                ads.veteran = it.unlocked > app.tuning.firstLevel
+                app.updateStage(it.unlocked)
+            }
+        }
         setContent {
             val settings by prefs.settings.collectAsStateWithLifecycle(Settings())
             val progress by prefs.progress.collectAsStateWithLifecycle(Progress())

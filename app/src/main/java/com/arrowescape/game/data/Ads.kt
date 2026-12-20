@@ -102,7 +102,8 @@ class Ads(private val activity: Activity) {
     // --- Interstitial: between levels -------------------------------------------------------------------------------
 
     private var interstitial: InterstitialAd? = null
-    private val pacer = AdPacer()
+    private val app = activity.application as App
+    private val pacer = AdPacer { app.tuning }
 
     /** Set from progress: past the ad-free start, so app-open ads may show. */
     var veteran = false
@@ -126,7 +127,7 @@ class Ads(private val activity: Activity) {
         val now = System.currentTimeMillis()
         val due = pacer.onNext(clearedLevel, stars, now, mood, quiet) && !removed.value
         // Pacing data for tuning in Firebase: how often each mood is eligible, and how often we actually show.
-        (activity.application as App).analytics.logEvent("ad_slot", bundleOf("mood" to mood.name, "due" to (if (due) 1L else 0L), "level" to clearedLevel.toLong()))
+        app.analytics.logEvent("ad_slot", bundleOf("mood" to mood.name, "due" to (if (due) 1L else 0L), "level" to clearedLevel.toLong(), "gap" to pacer.gap(mood).toLong()))
         if (!due) return then()
         val bonus = rewardedInterstitial
         if (++dueSlots % 2 == 0 && bonus != null) {
