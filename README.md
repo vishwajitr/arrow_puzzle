@@ -62,17 +62,19 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 | Unit | Where |
 |---|---|
 | Banner | Under the board on the puzzle screen (standard). On Home it is **collapsible** (opens larger, the player collapses it); AdMob forbids collapsible banners during gameplay |
-| Interstitial | On **Next**, paced by `data/AdPacer.kt`: from level 20 (ad-free start), at least 3 levels and 90 s since the last full-screen ad, never on the first level of a session, postponed after a 1-star win; a rewarded video resets the count. When one is due the win dialog says "Short ad next · Remove ads {price}". No interstitial after the daily challenge or a skip |
+| Interstitial | After a win (on **Next** or **Home**), from level 50, paced by `data/AdPacer.kt` from how the player is doing (`game/Performance.kt`): every 2nd level while in flow (two 3-star wins in a row), every 3rd otherwise, +1 level per recent "No thanks" on a rewarded interstitial (max +2); never right after a 1-star win or a weak last 3 (the ad waits for the next calm win), never on a recap level, at least 30 s after any full-screen ad. When one is due the win dialog says "Short ad next · Remove ads {price}". No interstitial after Daily, Kids or a skip. Every ad decision is logged as the Firebase event `ad_slot` (mood, due, level) for tuning |
 | Rewarded interstitial | Every 2nd due interstitial slot instead offers "Free hint! A short ad starts in 5…" with **No thanks** (AdMob's required opt-out); watching gives 1 hint. Off in a release until `ARROW_ADMOB_REWARDED_INTERSTITIAL_ID` is set |
 | Native | A small card (with an "Ad" badge) in the win dialog, except on IQ milestones and when a full-screen ad follows (`ui/NativeAdCard.kt`). Off in a release until `ARROW_ADMOB_NATIVE_ID` is set |
 | Rewarded | "Watch an ad for a hint" when out of hints (shows the hint at once; after 20 s without a correct move it pulses as "Stuck?"); "Watch ad: +1 heart" in the out-of-hearts dialog (also when the player has hints); "Skip this level" (ad, or 2 hints); "Perfect! Watch an ad for +2 hints" after a 3-star win. Home's "Free daily gift: 3 hints" needs no ad (an unskippable video for a gift felt like a trap). |
-| App open | When returning to the app (warm start), only for players past level 20, at most once per 4 h, never on cold launch or within 90 s of another ad |
+| App open | When returning to the app (warm start), only for players past level 50, at most once per 4 h, never on cold launch or within 30 s of another ad |
 
 **Mediation:** the AppLovin, Meta Audience Network, Unity Ads (plus its SDK, which the adapter no longer pulls in) and Liftoff (Vungle) adapters are included. They do nothing until those networks are added to a mediation group in the AdMob console. Debug builds skip adapter start-up, because Google's test app id carries dummy mediation configs that take about 30 s to time out.
 
 **Daily challenge:** one generated level per local day (level number `Levels.DAILY_BASE + day`, mid-game difficulty), from Home. It is stored apart from the stars, so it never changes the level progress. The first clear each day gives 2 hints, or 3 on every 7th day of a streak. No skip, IQ banner, review prompt or interstitial there.
 
 **Skip level** (from level 11): offered after 60 s without a correct move, or in the out-of-hearts dialog. Pay with a rewarded ad or 2 hint tokens (a hint costs 1, so the hint stays the cheaper way through). A skipped level counts as cleared with 0 stars and can be replayed for stars. No interstitial follows a skip.
+
+**Performance recap** (`game/Performance.kt`): every 3rd level cleared in a session, the win dialog shows the last 3 results (stars, average seconds), the 3-star streak or the change vs the previous 3, and a short motivating message (not on milestone levels, which show the Puzzle IQ card). Logged as `recap_shown`.
 
 **Kids** (Home): small, easy boards shaped like a cat, fish, rabbit, turtle, star, house or heart, picked at random (`Levels.kids()`, numbered from 2,000,000). Endless; Next gives a new picture with no full-screen ad; no stars, skips or progress.
 

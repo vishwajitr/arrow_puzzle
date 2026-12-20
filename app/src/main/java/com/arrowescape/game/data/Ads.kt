@@ -14,7 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.os.bundleOf
+import com.arrowescape.game.App
 import com.arrowescape.game.BuildConfig
+import com.arrowescape.game.game.Mood
 import com.google.ads.mediation.admob.AdMobAdapter
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdLoader
@@ -111,29 +114,33 @@ class Ads(private val activity: Activity) {
         })
 
     /** True if tapping Next now would show an ad (for the "No ads" nudge, and to keep the native card off that dialog). */
-    fun interstitialDue(clearedLevel: Int, stars: Int) =
+    fun interstitialDue(clearedLevel: Int, stars: Int, mood: Mood, quiet: Boolean) =
         !removed.value && (interstitial != null || rewardedInterstitial != null) &&
-            pacer.interstitialDue(clearedLevel, stars, System.currentTimeMillis())
+            pacer.interstitialDue(clearedLevel, stars, System.currentTimeMillis(), mood, quiet)
 
     /**
      * On Next: when [AdPacer] says an ad is due, every second due slot offers a rewarded interstitial (via [intro], which
      * the screen shows as an opt-out countdown; watching gives [onBonus]); the others show a plain interstitial. Then [then].
      */
-    fun maybeShowInterstitial(clearedLevel: Int, stars: Int, onBonus: () -> Unit, then: () -> Unit) {
+    fun maybeShowInterstitial(clearedLevel: Int, stars: Int, mood: Mood, quiet: Boolean, onBonus: () -> Unit, then: () -> Unit) {
         val now = System.currentTimeMillis()
-        if (!pacer.onNext(clearedLevel, stars, now) || removed.value) return then()
+        val due = pacer.onNext(clearedLevel, stars, now, mood, quiet) && !removed.value
+        // Pacing data for tuning in Firebase: how often each mood is eligible, and how often we actually show.
+        (activity.application as App).analytics.logEvent("ad_slot", bundleOf("mood" to mood.name, "due" to (if (due) 1L else 0L), "level" to clearedLevel.toLong()))
+        if (!due) return then()
         val bonus = rewardedInterstitial
         if (++dueSlots % 2 == 0 && bonus != null) {
             pacer.onFullScreen(now) // the slot is used whether or not they accept, so "No thanks" isn't followed by an ad
             _intro.value = RewardedIntro(
                 accept = {
+                    pacer.onAccepted()
                     _intro.value = null
                     rewardedInterstitial = null
                     fullScreen = true
                     bonus.fullScreenContentCallback = callback(::loadRewardedInterstitial, then)
                     bonus.show(activity) { onBonus() }
                 },
-                decline = { _intro.value = null; then() }, // the ad stays loaded for the next slot
+                decline = { pacer.onDeclined(); _intro.value = null; then() }, // the ad stays loaded for the next slot
             )
             return
         }

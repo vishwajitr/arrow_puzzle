@@ -32,6 +32,9 @@ data class GameUi(
     /** Hints earned by today's first daily-challenge clear, shown in the win dialog. */
     val dailyReward: Int = 0,
     val cleared: Int = 0,
+    val mood: Mood = Mood.STEADY,
+    /** Set on every 3rd cleared level of the session (main levels only). */
+    val recap: Recap? = null,
 )
 
 /** One-shot animation triggers for the board. */
@@ -47,6 +50,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = (app as App).prefs
     private val sfx = (app as App).sfx
     private val analytics = (app as App).analytics
+    private val performance = (app as App).performance
+    private var startedAt = android.os.SystemClock.elapsedRealtime()
 
     private fun log(event: String, vararg params: Pair<String, Any>) {
         val n = _ui.value.levelNumber
@@ -73,6 +78,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 Levels.load(n) { path -> assets.open(path).bufferedReader().use { it.readText() } }
             }
             game = Game(level)
+            startedAt = android.os.SystemClock.elapsedRealtime()
             publish()
             log(FirebaseAnalytics.Event.LEVEL_START)
         }
@@ -81,6 +87,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun restart() {
         val g = game ?: return
         game = Game(g.level)
+        startedAt = android.os.SystemClock.elapsedRealtime()
         _ui.update { it.copy(paused = false) }
         publish()
         log(FirebaseAnalytics.Event.LEVEL_START)
@@ -99,6 +106,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     sfx.play(Sound.WIN)
                     log(FirebaseAnalytics.Event.LEVEL_END, FirebaseAnalytics.Param.SUCCESS to "true", "stars" to g.stars.toLong(), "mistakes" to g.mistakes.toLong())
                     val n = _ui.value.levelNumber
+                    if (!Levels.isDaily(n) && !Levels.isKids(n)) {
+                        val secs = ((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000).toInt().coerceIn(1, 300)
+                        val recap = if (performance.add(Result(n, g.stars, secs))) performance.recap() else null
+                        _ui.update { it.copy(mood = performance.mood, recap = recap) }
+                        if (recap != null) log("recap_shown", "stars" to recap.stars.toLong(), "mood" to recap.mood.name, "streak" to recap.streak.toLong())
+                    }
                     viewModelScope.launch {
                         if (Levels.isKids(n)) Unit // just for fun: no stars, nothing unlocked
                         else if (Levels.isDaily(n)) {

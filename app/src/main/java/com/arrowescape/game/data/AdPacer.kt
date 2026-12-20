@@ -1,9 +1,11 @@
 package com.arrowescape.game.data
 
+import com.arrowescape.game.game.Mood
+
 /**
  * When a full-screen ad may show. Pure (no SDK, clock passed in) so the rules are unit-tested.
- * Interstitial on Next only if: past the ad-free start, at least [MIN_LEVELS_BETWEEN] levels since the last ad, not the
- * first level of this session, not right after a struggle (1 star: the ad waits for the next calm win), and outside the
+ * Interstitial on Next only if: past the ad-free start, at least [gap] levels since the last ad (shorter in flow, longer
+ * after declines), not while struggling (the ad waits for the next calm win), not on a recap level, and outside the
  * cooldown, which any full-screen ad (rewarded included) restarts.
  */
 class AdPacer {
@@ -13,15 +15,24 @@ class AdPacer {
         private set
     private var lastAppOpen = 0L
 
-    /** Would tapping Next after clearing [level] with [stars] show an interstitial? No side effects (used for the nudge). */
-    fun interstitialDue(level: Int, stars: Int, now: Long) =
-        level >= FIRST_LEVEL && stars >= 2 &&
-            levelsSinceAd + 1 >= MIN_LEVELS_BETWEEN && levelsThisSession + 1 >= SESSION_WARMUP &&
+    private var declines = 0 // rewarded-interstitial "No thanks" in a row: the player wants fewer ads
+
+    /** Levels between ads: every 2nd while in flow (an ad costs least then), every 3rd otherwise, plus 1 per recent decline (max 2). */
+    fun gap(mood: Mood) = (if (mood == Mood.FLOW) 2 else 3) + minOf(declines, 2)
+
+    /**
+     * Would tapping Next after clearing [level] with [stars] show an interstitial? No side effects (used for the nudge).
+     * Never while [mood] is STRUGGLING (waits for the next calm win) or when the win dialog already carries the recap
+     * ([quiet]): one interruption per break.
+     */
+    fun interstitialDue(level: Int, stars: Int, now: Long, mood: Mood = Mood.STEADY, quiet: Boolean = false) =
+        level >= FIRST_LEVEL && stars >= 2 && mood != Mood.STRUGGLING && !quiet &&
+            levelsSinceAd + 1 >= gap(mood) && levelsThisSession + 1 >= SESSION_WARMUP &&
             now - lastFullScreen >= COOLDOWN_MS
 
     /** Call on Next. Returns true if an interstitial should show now (the caller then calls [onFullScreen]). */
-    fun onNext(level: Int, stars: Int, now: Long): Boolean {
-        val due = interstitialDue(level, stars, now)
+    fun onNext(level: Int, stars: Int, now: Long, mood: Mood = Mood.STEADY, quiet: Boolean = false): Boolean {
+        val due = interstitialDue(level, stars, now, mood, quiet)
         levelsSinceAd++
         levelsThisSession++
         return due
@@ -29,6 +40,9 @@ class AdPacer {
 
     /** An interstitial or app-open ad was shown. */
     fun onFullScreen(now: Long) { lastFullScreen = now; levelsSinceAd = 0 }
+
+    fun onDeclined() { declines++ }
+    fun onAccepted() { declines = 0 }
 
     /** A rewarded video was watched: the player opted in, so forced ads take a break. */
     fun onRewarded(now: Long) = onFullScreen(now)
@@ -40,10 +54,9 @@ class AdPacer {
     fun onAppOpen(now: Long) { lastAppOpen = now; onFullScreen(now) }
 
     companion object {
-        const val FIRST_LEVEL = 20 // ad-free start (tutorial + 10 levels): first impressions drive D1 retention
-        const val MIN_LEVELS_BETWEEN = 3
-        const val SESSION_WARMUP = 2
-        const val COOLDOWN_MS = 90_000L // ponytail: fixed caps; tune from AdMob impressions per user
+        const val FIRST_LEVEL = 50 // ad-free start: first impressions drive D1 retention; from here every calm win shows an ad
+        const val SESSION_WARMUP = 1
+        const val COOLDOWN_MS = 30_000L // ponytail: fixed caps; tune from AdMob impressions per user
         const val APP_OPEN_GAP_MS = 4 * 3_600_000L
     }
 }

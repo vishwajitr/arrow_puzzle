@@ -1,56 +1,75 @@
 package com.arrowescape.game.data
 
+import com.arrowescape.game.game.Mood
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class AdPacerTest {
     private val start = 10 * AdPacer.COOLDOWN_MS // well past the cooldown from time 0
+    private val lv = AdPacer.FIRST_LEVEL
 
-    @Test fun earlyLevelsAndReplaysNeverShowAds() {
-        val p = AdPacer()
-        repeat(10) { assertThat(p.onNext(5, 3, start + it * AdPacer.COOLDOWN_MS)).isFalse() }
+    /** Plays [n] calm wins from [lv], showing an ad whenever due; returns the levels that showed one. */
+    private fun play(p: AdPacer, n: Int, mood: Mood): List<Int> {
+        var t = start
+        return (lv until lv + n).filter { l ->
+            p.onNext(l, 3, t, mood).also { if (it) p.onFullScreen(t); t += AdPacer.COOLDOWN_MS }
+        }
     }
 
-    @Test fun threeCalmWinsShowOneAd() {
+    @Test fun earlyLevelsNeverShowAds() {
         val p = AdPacer()
-        assertThat(p.onNext(21, 3, start)).isFalse() // first level of the session, 1 since ad
-        assertThat(p.onNext(22, 3, start)).isFalse() // 2 since ad
-        assertThat(p.onNext(23, 3, start)).isTrue()
-        p.onFullScreen(start)
-        assertThat(p.onNext(24, 3, start + AdPacer.COOLDOWN_MS)).isFalse() // counter reset
+        repeat(10) { assertThat(p.onNext(lv - 1, 3, start + it * AdPacer.COOLDOWN_MS, Mood.FLOW)).isFalse() }
     }
 
-    @Test fun struggleDelaysTheAdToTheNextCalmWin() {
+    @Test fun flowGetsAnAdEverySecondLevel() = assertThat(play(AdPacer(), 6, Mood.FLOW)).containsExactly(lv + 1, lv + 3, lv + 5).inOrder()
+
+    @Test fun steadyGetsAnAdEveryThirdLevel() = assertThat(play(AdPacer(), 6, Mood.STEADY)).containsExactly(lv + 2, lv + 5).inOrder()
+
+    @Test fun strugglingNeverGetsAnAdButItIsOwedAtTheNextCalmWin() {
         val p = AdPacer()
-        p.onNext(21, 3, start); p.onNext(22, 3, start)
-        assertThat(p.onNext(23, 1, start)).isFalse()
-        assertThat(p.onNext(24, 2, start)).isTrue()
+        repeat(5) { assertThat(p.onNext(lv + it, 3, start + it * AdPacer.COOLDOWN_MS, Mood.STRUGGLING)).isFalse() }
+        assertThat(p.onNext(lv + 5, 3, start + 9 * AdPacer.COOLDOWN_MS, Mood.STEADY)).isTrue()
+    }
+
+    @Test fun recapLevelCarriesNoAdSoItMovesToTheNext() {
+        val p = AdPacer()
+        p.onNext(lv, 3, start, Mood.FLOW)
+        assertThat(p.onNext(lv + 1, 3, start, Mood.FLOW, quiet = true)).isFalse()
+        assertThat(p.onNext(lv + 2, 3, start, Mood.FLOW)).isTrue()
+    }
+
+    @Test fun declinesStretchTheGapAndAcceptingResetsIt() {
+        val p = AdPacer()
+        assertThat(p.gap(Mood.FLOW)).isEqualTo(2)
+        p.onDeclined(); p.onDeclined(); p.onDeclined()
+        assertThat(p.gap(Mood.FLOW)).isEqualTo(4) // capped at +2
+        assertThat(p.gap(Mood.STEADY)).isEqualTo(5)
+        p.onAccepted()
+        assertThat(p.gap(Mood.FLOW)).isEqualTo(2)
     }
 
     @Test fun cooldownBlocksEvenWhenEnoughLevels() {
         val p = AdPacer()
-        p.onNext(21, 3, start); p.onNext(22, 3, start)
-        p.onRewarded(start)
-        p.onNext(23, 3, start); p.onNext(24, 3, start)
-        assertThat(p.onNext(25, 3, start + AdPacer.COOLDOWN_MS - 1)).isFalse()
-        assertThat(p.onNext(26, 3, start + AdPacer.COOLDOWN_MS)).isTrue()
+        p.onNext(lv, 3, start, Mood.FLOW)
+        p.onFullScreen(start)
+        assertThat(p.onNext(lv + 1, 3, start + 1, Mood.FLOW)).isFalse()
+        assertThat(p.onNext(lv + 2, 3, start + AdPacer.COOLDOWN_MS, Mood.FLOW)).isTrue()
     }
 
-    @Test fun rewardedResetsTheCounter() {
+    @Test fun rewardedStartsTheCooldownAndResetsTheCount() {
         val p = AdPacer()
-        p.onNext(21, 3, start); p.onNext(22, 3, start)
         p.onRewarded(start)
-        val later = start + AdPacer.COOLDOWN_MS
-        assertThat(p.onNext(23, 3, later)).isFalse()
-        assertThat(p.onNext(24, 3, later)).isFalse()
-        assertThat(p.onNext(25, 3, later)).isTrue()
+        assertThat(p.onNext(lv, 3, start + AdPacer.COOLDOWN_MS, Mood.FLOW)).isFalse()
+        assertThat(p.onNext(lv + 1, 3, start + 2 * AdPacer.COOLDOWN_MS, Mood.FLOW)).isTrue()
     }
 
     @Test fun dueMatchesWhatNextWillDo() {
         val p = AdPacer()
-        p.onNext(21, 3, start); p.onNext(22, 3, start)
-        assertThat(p.interstitialDue(23, 3, start)).isTrue()
-        assertThat(p.interstitialDue(23, 1, start)).isFalse()
+        p.onNext(lv, 3, start, Mood.FLOW)
+        assertThat(p.interstitialDue(lv + 1, 3, start, Mood.FLOW)).isTrue()
+        assertThat(p.interstitialDue(lv + 1, 1, start, Mood.FLOW)).isFalse()
+        assertThat(p.interstitialDue(lv + 1, 3, start, Mood.STRUGGLING)).isFalse()
+        assertThat(p.interstitialDue(lv + 1, 3, start, Mood.FLOW, quiet = true)).isFalse()
     }
 
     @Test fun appOpenOnlyForRegularsAndEveryFourHours() {
