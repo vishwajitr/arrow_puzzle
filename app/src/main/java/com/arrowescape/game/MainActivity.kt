@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                                     onLevels = { nav.navigate("levels") },
                                     onSettings = { nav.navigate("settings") },
                                     onDaily = { nav.navigate("game/${Levels.daily(today())}") },
-                                    onKids = { nav.navigate("game/${Levels.kids()}") },
+                                    onPictures = { nav.navigate("game/${Levels.pictures()}") },
                                     onGift = { scope.launch { prefs.claimGift(today()) } },
                                 )
                                 AdBanner(ads, Modifier.align(Alignment.BottomCenter), collapsible = true)

@@ -1,6 +1,6 @@
 # Google Play listing – Arrow Escape
 
-Package ID: `com.vishwajit.arrowescape` (permanent once uploaded; the code package stays `com.arrowescape.game`) · Version 1.4.6 (code 12) · Upload file: `app/build/outputs/bundle/release/app-release.aab`
+Package ID: `com.vishwajit.arrowescape` (permanent once uploaded; the code package stays `com.arrowescape.game`) · Version 1.4.7 (code 13) · Upload file: `app/build/outputs/bundle/release/app-release.aab`
 
 ## 1. Create your upload key (once; only you should do this)
 
@@ -65,7 +65,7 @@ To refresh the graphics after a design change: put new 1080x2400 emulator screen
 - **Contains ads:** Yes.
 - **Contact email:** `vihagamesstore@gmail.com` (shown publicly on the store page).
 - **Privacy policy URL:** `https://github.com/vishwajitr/arrow_puzzle/blob/main/PRIVACY.md` (the `PRIVACY.md` in this public repo, same as the Ludo app). Edits go live as soon as they are pushed to `main`.
-- **Target audience:** 13 and over only. Do not include under-13 age groups: that would put the app under Google's Families policy, which the current ad setup does not follow.
+- **Target audience:** 13 and over only. Do not include under-13 age groups: that would put the app under Google's Families policy, which the current ad setup does not follow. Keep it that way everywhere: no "kids", "children" or "family" wording or child-targeted marketing in the app, the store listing or promo images.
 - **Content rating (IARC questionnaire):** answer No to violence, blood, sexual content, profanity, drugs, gambling, user-generated content, sharing location and digital purchases. Expected: Everyone / PEGI 3.
 - **Data safety:** data is collected and shared by the AdMob SDK only. Follow AdMob's guide ("Prepare for Google Play's Data safety section") and declare at least **Device or other IDs** (advertising ID), **Approximate location**, **App interactions** and **Diagnostics**, collected and shared for **Advertising** and **Fraud prevention**, encrypted in transit. Game progress and settings stay on the device and are not collected. **Firebase Analytics (from 1.1.0)** adds, for the purpose **Analytics**: **App activity → App interactions** and **Other actions** (level and hint events), **App info and performance → Diagnostics**, and **Device or other IDs** (Firebase app instance ID). Collected, not shared beyond Google as a service provider; not optional (consent form applies in the EEA/UK); encrypted in transit. **Financial info → Purchase history**: collected by Google Play billing for the optional "Remove ads" purchase, for **App functionality**.
 - **Advertising ID:** Yes, used for advertising.

@@ -87,8 +87,8 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
     val watchForHint = { ads.showRewarded(vm::rewardHint) }
     val haptics = LocalHapticFeedback.current
     val daily = Levels.isDaily(ui.levelNumber) // a treat: no skip, IQ banner, review prompt or interstitial
-    val kids = Levels.isKids(ui.levelNumber) // same treat, plus Next is a new random picture with no ad
-    val special = daily || kids
+    val pictures = Levels.isPictures(ui.levelNumber) // same treat, plus Next is a new random picture with no ad
+    val special = daily || pictures
     // Every Nth (Tuning.recapEvery, 3) cleared level of the session shows a performance recap instead of the IQ banner's slot (and that win carries no ad).
     val iqShown = !special && isMilestone(ui.levelNumber)
     val recap = ui.recap.takeIf { !special && !iqShown }
@@ -138,7 +138,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 RoundIcon("Ⅱ", "Pause") { vm.setPaused(true) }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val title = when { daily -> "Daily"; kids -> "Kids · ${Levels.kidsShape(ui.levelNumber).name.lowercase().replaceFirstChar(Char::uppercase)}"; else -> "Level ${ui.levelNumber}" }
+                    val title = when { daily -> "Daily"; pictures -> "Picture · ${Levels.pictureShape(ui.levelNumber).name.lowercase().replaceFirstChar(Char::uppercase)}"; else -> "Level ${ui.levelNumber}" }
                     if (look.playful) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     else Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, letterSpacing = 3.sp)
                     Row(Modifier.semantics { contentDescription = "${ui.hearts} hearts" }) {
@@ -213,7 +213,7 @@ fun GameScreen(vm: GameViewModel, ads: Ads, settings: Settings, onHome: () -> Un
                 // Capture the level now: reading ui.levelNumber inside the callback after the ad closes picks up any
                 // advance a second Next tap already made, which skipped a level.
                 val n = ui.levelNumber
-                if (kids) vm.load(Levels.kids()) else ads.maybeShowInterstitial(n, ui.stars, ui.mood, recap != null, onBonus = { vm.rewardTokens(1) }) { vm.load(n + 1) }
+                if (pictures) vm.load(Levels.pictures()) else ads.maybeShowInterstitial(n, ui.stars, ui.mood, recap != null, onBonus = { vm.rewardTokens(1) }) { vm.load(n + 1) }
             },
             onReplay = vm::restart,
         )

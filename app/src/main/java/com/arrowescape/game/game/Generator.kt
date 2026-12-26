@@ -125,7 +125,7 @@ enum class Shape(val contains: (x: Float, y: Float) -> Boolean) {
         /** Even levels in a shaped tier get a random shape (seeded by the level, so it never changes); odd ones stay rectangular. */
         fun forLevel(n: Int, cfg: DifficultyConfig) = if (cfg.shaped && n % 2 == 0) entries[Random(n).nextInt(entries.size)] else null
 
-        /** Shapes a child can name, for the Kids section. */
+        /** Easily recognised silhouettes, for the Pictures mode. */
         val pictures = listOf(CAT, FISH, RABBIT, TURTLE, STAR, HOUSE, HEART)
     }
 }

@@ -37,7 +37,7 @@ Release signing, store listing text, graphics, Data safety answers and upload st
 
 ## Styles
 
-Settings → **Style** switches between **Classic** for adults (slim near-black arrows on white, a calm blue accent for the main button and hint glow, outlined controls) and **Playful** for kids (a bright colour per arrow on white, a violet accent, emoji hearts, filled pill buttons). New installs start in **Playful** with the **Dark** theme. Both styles use pure white backgrounds in light mode. It works with the light/dark theme setting. Everything that differs lives in one `Look` in `ui/Theme.kt`, so the screens are shared.
+Settings → **Style** switches between **Classic** for adults (slim near-black arrows on white, a calm blue accent for the main button and hint glow, outlined controls) and **Playful** (a bright colour per arrow on white, a violet accent, emoji hearts, filled pill buttons). New installs start in **Playful** with the **Dark** theme. Both styles use pure white backgrounds in light mode. It works with the light/dark theme setting. Everything that differs lives in one `Look` in `ui/Theme.kt`, so the screens are shared.
 
 ## Tutorial levels
 
@@ -62,7 +62,7 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 | Unit | Where |
 |---|---|
 | Banner | Under the board on the puzzle screen (standard). On Home it is **collapsible** (opens larger, the player collapses it); AdMob forbids collapsible banners during gameplay |
-| Interstitial | After a win (on **Next** or **Home**), from level 50, paced by `data/AdPacer.kt` from how the player is doing (`game/Performance.kt`): every 2nd level while in flow (two 3-star wins in a row), every 3rd otherwise, +1 level per recent "No thanks" on a rewarded interstitial (max +2); never right after a 1-star win or a weak last 3 (the ad waits for the next calm win), never on a recap level, at least 30 s after any full-screen ad. When one is due the win dialog says "Short ad next · Remove ads {price}". No interstitial after Daily, Kids or a skip. Every ad decision is logged as the Firebase event `ad_slot` (mood, due, level) for tuning |
+| Interstitial | After a win (on **Next** or **Home**), from level 50, paced by `data/AdPacer.kt` from how the player is doing (`game/Performance.kt`): every 2nd level while in flow (two 3-star wins in a row), every 3rd otherwise, +1 level per recent "No thanks" on a rewarded interstitial (max +2); never right after a 1-star win or a weak last 3 (the ad waits for the next calm win), never on a recap level, at least 30 s after any full-screen ad. When one is due the win dialog says "Short ad next · Remove ads {price}". No interstitial after Daily, Pictures or a skip. Every ad decision is logged as the Firebase event `ad_slot` (mood, due, level) for tuning |
 | Rewarded interstitial | Every 2nd due interstitial slot instead offers "Free hint! A short ad starts in 5…" with **No thanks** (AdMob's required opt-out); watching gives 1 hint. Off in a release until `ARROW_ADMOB_REWARDED_INTERSTITIAL_ID` is set |
 | Native | A small card (with an "Ad" badge) in the win dialog, except on IQ milestones and when a full-screen ad follows (`ui/NativeAdCard.kt`). Off in a release until `ARROW_ADMOB_NATIVE_ID` is set |
 | Rewarded | "Watch an ad for a hint" when out of hints (shows the hint at once; after 20 s without a correct move it pulses as "Stuck?"); "Watch ad: +1 heart" in the out-of-hearts dialog (also when the player has hints); "Skip this level" (ad, or 2 hints); "Perfect! Watch an ad for +2 hints" after a 3-star win. Home's "Free daily gift: 3 hints" needs no ad (an unskippable video for a gift felt like a trap). |
@@ -78,7 +78,7 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 
 **Performance recap** (`game/Performance.kt`): every 3rd level cleared in a session, the win dialog shows the last 3 results (stars, average seconds), the 3-star streak or the change vs the previous 3, and a short motivating message (not on milestone levels, which show the Puzzle IQ card). Logged as `recap_shown`.
 
-**Kids** (Home): small, easy boards shaped like a cat, fish, rabbit, turtle, star, house or heart, picked at random (`Levels.kids()`, numbered from 2,000,000). Endless; Next gives a new picture with no full-screen ad; no stars, skips or progress.
+**Pictures** (Home): small, easy boards shaped like a cat, fish, rabbit, turtle, star, house or heart, picked at random (`Levels.pictures()`, numbered from 2,000,000). Endless; Next gives a new picture with no full-screen ad; no stars, skips or progress.
 
 **Puzzle IQ and sharing** (`data/Share.kt`): every 10th cleared level, the win dialog shows the player's "Puzzle IQ" (a playful score from levels cleared and average stars: 80 at the start, about 116 after the tutorial, capped at 160) with a title (Sharp Thinker, Clever Solver, Puzzle Master, Arrow Genius). X, Facebook and Instagram buttons share a 1080x1080 card image plus a store link straight to that app; if it isn't installed, or with More, the system share sheet opens. Sharing earns nothing (Facebook and Play don't allow rewarded sharing). Logged as the Firebase `share` event.
 

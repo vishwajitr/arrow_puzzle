@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Classic: calm, thin-line look for adults. Playful: bold, bright look for kids. */
+/** Classic: calm, thin-line look for adults. Playful: bold, bright look. */
 enum class Style { CLASSIC, PLAYFUL }
 
 data class Settings(

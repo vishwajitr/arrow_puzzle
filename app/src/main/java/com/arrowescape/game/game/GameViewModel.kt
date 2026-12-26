@@ -106,14 +106,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     sfx.play(Sound.WIN)
                     log(FirebaseAnalytics.Event.LEVEL_END, FirebaseAnalytics.Param.SUCCESS to "true", "stars" to g.stars.toLong(), "mistakes" to g.mistakes.toLong())
                     val n = _ui.value.levelNumber
-                    if (!Levels.isDaily(n) && !Levels.isKids(n)) {
+                    if (!Levels.isDaily(n) && !Levels.isPictures(n)) {
                         val secs = ((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000).toInt().coerceIn(1, 300)
                         val recap = if (performance.add(Result(n, g.stars, secs))) performance.recap() else null
                         _ui.update { it.copy(mood = performance.mood, recap = recap) }
                         if (recap != null) log("recap_shown", "stars" to recap.stars.toLong(), "mood" to recap.mood.name, "streak" to recap.streak.toLong())
                     }
                     viewModelScope.launch {
-                        if (Levels.isKids(n)) Unit // just for fun: no stars, nothing unlocked
+                        if (Levels.isPictures(n)) Unit // just for fun: no stars, nothing unlocked
                         else if (Levels.isDaily(n)) {
                             val reward = prefs.recordDaily((n - Levels.DAILY_BASE).toLong())
                             _ui.update { it.copy(dailyReward = reward) }
