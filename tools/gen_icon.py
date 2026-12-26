@@ -11,7 +11,10 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 RES = os.path.join(ROOT, "app", "src", "main", "res")
 # White icon, matching the game: navy ink arrows (Classic style), the free one in the brand blue, on a light-blue board.
-BG, PANEL, INK, FREE = "#FFFFFF", None, "#1B2133", "#2F5BEA"  # PANEL None: no board panel (launchers crop to circles)
+# Catchy version: purple-to-orange gradient (same as the store art), bold bright arrows, the free one glowing white.
+BG, PANEL, FREE = "#7A35D8", None, "#FFFFFF"  # PANEL None: no board panel (launchers crop to circles)
+GRAD = [(0, "#5B2EE0"), (0.55, "#B03BD0"), (1, "#FF7A5C")]  # diagonal, top-left to bottom-right
+PALETTE = ["#FFD23F", "#FFFFFF", "#2EE6D6", "#FF6FB5", "#7CF29A", "#FFA23C"]  # one per arrow, index 1 is the free one
 PANEL_BOX, PANEL_R = (20, 20, 88, 88), 12  # the "board" behind the arrows
 DIRS = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
 
@@ -30,7 +33,7 @@ FREE_INDEX = 1
 # 108-unit adaptive-icon viewport; everything stays inside the 66-unit safe zone (21..87).
 # Everything must fit the circular mask some launchers apply: radius 33 around (54, 54).
 ORIGIN, STEP = 34.5, 13        # cell centres at 34.5 .. 73.5
-STROKE, TIP, BACK, HALF, STUB = 4.6, 5.2, 1.0, 4.8, 5.0  # short heads leave a gap before the next tail
+STROKE, TIP, BACK, HALF, STUB = 6.6, 6.4, 1.0, 6.3, 5.0  # short heads leave a gap before the next tail
 
 
 def centre(rc):
@@ -50,7 +53,7 @@ def shapes():
         tri = [(hx + dx * TIP, hy + dy * TIP),
                (hx - dx * BACK + sx * HALF, hy - dy * BACK + sy * HALF),
                (hx - dx * BACK - sx * HALF, hy - dy * BACK - sy * HALF)]
-        yield (FREE if i == FREE_INDEX else INK), pts, tri
+        yield PALETTE[i], pts, tri
 
 
 def check_fits():
@@ -65,8 +68,10 @@ def fmt(v):
 
 
 def vector(paths_xml, background=None):
-    bg = f'    <path android:fillColor="{background}" android:pathData="M0,0h108v108h-108z" />\n' if background else ""
-    return ('<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+    items = "".join(f'<item android:offset="{o}" android:color="{c}" />' for o, c in GRAD)
+    bg = ('    <path android:pathData="M0,0h108v108h-108z"><aapt:attr name="android:fillColor"><gradient android:type="linear"'
+          f' android:startX="0" android:startY="0" android:endX="108" android:endY="108">{items}</gradient></aapt:attr></path>\n') if background else ""
+    return ('<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"\n'
             '    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n'
             + bg + paths_xml + "</vector>\n")
 
@@ -102,9 +107,24 @@ write(os.path.join(RES, "drawable", "ic_launcher_monochrome.xml"), vector(arrow_
 write(os.path.join(RES, "mipmap", "ic_launcher.xml"), vector(panel + arrow_paths(), BG))  # API 24-25: plain square icon
 
 
+def gradient(n):
+    """Diagonal GRAD background, n x n, matching the vector gradient."""
+    def hexc(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+    im = Image.new("RGB", (n, n)); px = im.load()
+    for y in range(n):
+        for x in range(n):
+            t = (x + y) / (2 * n - 2)
+            for (o0, c0), (o1, c1) in zip(GRAD, GRAD[1:]):
+                if o0 <= t <= o1:
+                    u = (t - o0) / (o1 - o0)
+                    px[x, y] = tuple(round(a + (b - a) * u) for a, b in zip(hexc(c0), hexc(c1)))
+                    break
+    return im
+
+
 def render(size, rounded=False):
     k = size * 4 / 108  # draw at 4x, then downsample for smooth edges
-    big = Image.new("RGB", (size * 4, size * 4), BG)
+    big = gradient(size * 4)
     d = ImageDraw.Draw(big)
     if PANEL:
         d.rounded_rectangle([v * k for v in PANEL_BOX], radius=PANEL_R * k, fill=PANEL)

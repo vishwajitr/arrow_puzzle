@@ -52,7 +52,7 @@ Works offline. No account needed. Your progress stays on your phone.
 
 **App icon** (512x512): `store/icon-512.png`
 **Feature graphic** (1024x500): `store/feature-graphic.png`
-**Phone screenshots** (2–8): `store/screenshots/1-home.png`, `2-heart.png`, `3-playful.png`, `4-dense.png`
+**Phone screenshots** (2–8): `store/screenshots/1-home.png`, `2-diamond.png`, `3-pictures.png`, `4-level.png`, `5-cleared.png` (dark theme, Playful style)
 
 The launcher icon and `icon-512.png` both come from `tools/gen_icon.py` (edit the geometry there, then run it).
 
