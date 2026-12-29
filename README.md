@@ -89,3 +89,7 @@ The real IDs (`ARROW_ADMOB_*`) live in `~/.gradle/gradle.properties`, outside th
 **Analytics** (Firebase project `arrows-puzzle-84166`): `app/google-services.json` is needed to build and is kept out of git (download it from Firebase → Project settings → Android app `com.vishwajit.arrowescape`). Firebase logs retention (first_open, session_start, engagement), `ad_impression` once AdMob is linked to Firebase, and `in_app_purchase` itself. The app adds `level_start`, `level_end` (success, stars, mistakes), `hint_used` and `revive` (source token or ad), in `GameViewModel`. To watch events live: `adb shell setprop debug.firebase.analytics.app com.vishwajit.arrowescape`, then Firebase → DebugView.
 
 Ads only load after Google's consent form (UMP) allows them. Settings shows **Ad privacy settings** where the region requires it. Before publishing, add the app's store listing to the AdMob app entry and set up the EU consent message in AdMob → Privacy & messaging.
+
+## Zoom
+
+Pinch the board to zoom 1x to 4x and drag to pan while zoomed; a **Fit** button appears to reset (`ui/Board.kt`: a `graphicsLayer` on the canvas, so taps still hit the right arrow). It resets on every new level.

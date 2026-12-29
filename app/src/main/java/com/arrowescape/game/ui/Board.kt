@@ -11,8 +11,17 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -103,7 +112,23 @@ fun BoardView(
     val dotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = look.dotAlpha)
     val errorColor = MaterialTheme.colorScheme.error
 
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    // Pinch to zoom (1x..4x about the fingers), drag to pan while zoomed; a "Fit" button resets. Taps still hit arrows
+    // because the transform is a graphicsLayer on the canvas: pointer positions arrive in board coordinates.
+    var zoom by remember(level) { mutableFloatStateOf(1f) }
+    var pan by remember(level) { mutableStateOf(Offset.Zero) }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+
+    BoxWithConstraints(
+        modifier.clipToBounds().pointerInput(level) {
+            detectTransformGestures { centroid, panChange, zoomChange, _ ->
+                val z = (zoom * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
+                val c = centroid - Offset(size.width / 2f, size.height / 2f)
+                pan = clampPan(c - (c - pan) * (z / zoom) + panChange, z, box)
+                zoom = z
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
         val density = LocalDensity.current
         val cellPx = with(density) { min(maxWidth.toPx() / level.cols, maxHeight.toPx() / level.rows) }
         // Read through updated state: keying pointerInput on `alive` restarts the detector mid-gesture,
@@ -111,9 +136,12 @@ fun BoardView(
         val owner by rememberUpdatedState(remember(level, alive) { cellOwners(level, alive) })
         val tap by rememberUpdatedState(onTap)
 
+        box = IntSize((cellPx * level.cols).toInt(), (cellPx * level.rows).toInt())
+
         Canvas(
             Modifier
                 .size(with(density) { (cellPx * level.cols).toDp() }, with(density) { (cellPx * level.rows).toDp() })
+                .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
                 .pointerInput(level, cellPx) {
                     detectTapGestures { p -> hitTest(level, owner, p, cellPx)?.let(tap) }
                 },
@@ -140,7 +168,18 @@ fun BoardView(
                 drawSnake(a, t, cellPx, look, color.copy(alpha = alpha), wobble = wobble)
             }
         }
+        if (zoom > 1.05f) TextButton({ zoom = 1f; pan = Offset.Zero }, Modifier.align(Alignment.TopEnd)) { Text("Fit") }
     }
+}
+
+private const val MIN_ZOOM = 1f
+private const val MAX_ZOOM = 4f
+
+/** Keep the zoomed board covering its original frame: it can slide by half of the extra size either way. */
+private fun clampPan(p: Offset, zoom: Float, board: IntSize): Offset {
+    val mx = board.width * (zoom - 1f) / 2f
+    val my = board.height * (zoom - 1f) / 2f
+    return Offset(p.x.coerceIn(-mx, mx), p.y.coerceIn(-my, my))
 }
 
 private fun center(c: Cell, cell: Float) = Offset((c.c + 0.5f) * cell, (c.r + 0.5f) * cell)
