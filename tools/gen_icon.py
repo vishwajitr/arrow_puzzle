@@ -11,9 +11,9 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 RES = os.path.join(ROOT, "app", "src", "main", "res")
 # White icon, matching the game: navy ink arrows (Classic style), the free one in the brand blue, on a light-blue board.
-# Catchy version: purple-to-orange gradient (same as the store art), bold bright arrows, the free one glowing white.
-BG, PANEL, FREE = "#7A35D8", None, "#FFFFFF"  # PANEL None: no board panel (launchers crop to circles)
-GRAD = [(0, "#5B2EE0"), (0.55, "#B03BD0"), (1, "#FF7A5C")]  # diagonal, top-left to bottom-right
+# Catchy version: blue gradient (the brand blue), bold bright arrows, the free one glowing white.
+BG, PANEL, FREE = "#2F5BEA", None, "#FFFFFF"  # PANEL None: no board panel (launchers crop to circles)
+GRAD = [(0, "#1C34C8"), (0.55, "#2F5BEA"), (1, "#3FA7FF")]  # blue, diagonal, top-left to bottom-right
 PALETTE = ["#FFD23F", "#FFFFFF", "#2EE6D6", "#FF6FB5", "#7CF29A", "#FFA23C"]  # one per arrow, index 1 is the free one
 PANEL_BOX, PANEL_R = (20, 20, 88, 88), 12  # the "board" behind the arrows
 DIRS = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
